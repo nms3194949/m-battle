@@ -284,6 +284,15 @@ body[data-ctl=buttons] .gz{display:none}body:not([data-ctl=buttons]) .pad,body:n
 @keyframes rkFlash{0%{opacity:1;transform:scale(.6)}25%{opacity:1;transform:scale(1.15)}100%{opacity:0;transform:scale(1.3)}}
 .rk.rkup{animation:rkUp .8s cubic-bezier(.2,1.8,.4,1) both;box-shadow:0 2px 0 #16181d,0 0 14px 4px rgba(255,255,255,.9)}
 @keyframes rkUp{0%{transform:scale(.3);filter:brightness(3)}60%{transform:scale(1.35);filter:brightness(1.6)}100%{transform:scale(1);filter:none}}
+/* 段位徽章外框光暈：階級越高越閃 */
+.rk{--gl:var(--rc);box-shadow:0 2px 0 #16181d,0 0 0 2px color-mix(in srgb,var(--gl) 60%,#fff),0 0 var(--gb,4px) var(--gs,0px) var(--gl);animation:rkGlow var(--gt,3s) ease-in-out infinite}
+.rk.g0{--gb:3px;--gs:0px;--gt:4s}.rk.g1{--gb:5px;--gt:3.6s}.rk.g2{--gb:6px;--gs:1px;--gt:3.2s}.rk.g3{--gb:8px;--gs:1px;--gt:2.8s}.rk.g4{--gb:10px;--gs:2px;--gt:2.4s}
+.rk.g5{--gb:12px;--gs:2px;--gt:2s}.rk.g6{--gb:14px;--gs:3px;--gt:1.7s}.rk.g7{--gb:16px;--gs:3px;--gt:1.4s}.rk.g8{--gl:#c9d4ff;--gb:18px;--gs:4px;--gt:1.2s}.rk.g9{--gb:20px;--gs:4px;--gt:1s}.rk.g10{--gl:#fff;--gb:24px;--gs:5px;--gt:.8s}
+@keyframes rkGlow{50%{box-shadow:0 2px 0 #16181d,0 0 0 2px #fff,0 0 calc(var(--gb,4px)*1.8) calc(var(--gs,0px) + 2px) var(--gl)}}
+.rk.g0{animation:none}
+.rk.g6::after,.rk.g7::after,.rk.g8::after,.rk.g9::after,.rk.g10::after{content:'✦';position:absolute;right:-.35em;top:-.45em;font-size:.65em;color:#fff;-webkit-text-stroke:0;text-shadow:0 0 6px #fff,0 0 10px var(--gl);animation:stTw 1.6s ease-in-out infinite}
+.rk.g9::before,.rk.g10::before{content:'✦';position:absolute;left:-.3em;bottom:-.35em;font-size:.5em;color:#fff;-webkit-text-stroke:0;text-shadow:0 0 6px #fff;animation:stTw 1.6s ease-in-out .8s infinite}
+.rk{position:relative}
 </style>
 </head>
 <body>
@@ -804,7 +813,7 @@ function myStars(){return starsOf(myApm)}
 /* ---- 段位：贏得星星，滿 5 顆升段、升降段後從 2 顆開始（手機／電腦分開） ---- */
 const RKN=['黑鐵','青銅','白銀','黃金','白金','鑽石','大師','宗師','不朽','半神'],RKC=['#5b5550','#b0682e','#9aa6b5','#e0a800','#22b5a5','#4d8dff','#9b4dff','#e8364a','#2e3346','#ff5fb3'],RTOP=RKN.length*3;
 function rkName(r){return r>=RTOP?'方塊之神':RKN[Math.floor(r/3)]+' '+['III','II','I'][r%3]}
-function rkHTML(r){return `<span class="rk${r>=RTOP?' top':''}" style="--rc:${RKC[Math.min(RKN.length-1,Math.floor(r/3))]}">${rkName(r)}</span>`}
+function rkHTML(r){const gi=Math.min(RKN.length,Math.floor(r/3));return `<span class="rk g${gi}${r>=RTOP?' top':''}" style="--rc:${RKC[Math.min(RKN.length-1,gi)]}">${rkName(r)}</span>`}
 function pipsHTML(n,old,lead){lead=lead||0;let gi=0,li=0;return '<span class="rs5">'+[0,1,2,3,4].map(i=>{let c=i<n?'on':'',d=0;if(old!=null){if(i>=old&&i<n){c='gain';d=lead+.5+0.3*gi++}else if(i>=n&&i<old){c='lose';d=.5+0.25*li++}}return `<b class="${c}" style="--d:${d}s">★</b>`}).join('')+'</span>'}
 let RANK={r:0,s:2};try{const o=JSON.parse(lsGet('bb-rank-'+PLAT)||'null');if(o&&Number.isFinite(o.r)&&Number.isFinite(o.s))RANK={r:Math.max(0,Math.min(RTOP,o.r|0)),s:Math.max(0,Math.min(5,o.s|0))}}catch(_){}
 function showRank(){const e=$('mRank');if(e)e.innerHTML=rkHTML(RANK.r)+pipsHTML(RANK.s)}
