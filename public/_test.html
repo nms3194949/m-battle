@@ -259,7 +259,7 @@ body[data-ctl=buttons] .gz{display:none}body:not([data-ctl=buttons]) .pad,body:n
 .rs5 b.gain{animation:rsGain .7s cubic-bezier(.2,1.8,.4,1) both,rsTw 1.8s ease-in-out infinite;animation-delay:var(--d),calc(var(--d) + .7s)}
 .rs5 b.gain::after{content:'';position:absolute;left:50%;top:50%;width:2.4em;height:2.4em;margin:-1.2em 0 0 -1.2em;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.95) 0 12%,rgba(255,220,80,.8) 22%,transparent 60%),conic-gradient(from 0deg,transparent 0 6%,#fff6 6% 9%,transparent 9% 19%,#fff6 19% 22%,transparent 22% 31%,#fff6 31% 34%,transparent 34% 44%,#fff6 44% 47%,transparent 47% 56%,#fff6 56% 59%,transparent 59% 69%,#fff6 69% 72%,transparent 72% 81%,#fff6 81% 84%,transparent 84% 94%,#fff6 94% 97%,transparent 97%);pointer-events:none;opacity:0;animation:rsBurst .8s ease-out both;animation-delay:var(--d)}
 .rs5 b.lose{animation:rsLose 1s ease-in both;animation-delay:var(--d)}
-@keyframes rsGain{0%{transform:scale(0) rotate(-180deg);opacity:0}60%{transform:scale(1.7) rotate(10deg);opacity:1}100%{transform:scale(1) rotate(0)}}
+@keyframes rsGain{0%{color:#4a4e5a;-webkit-text-stroke-color:#16181d;text-shadow:none;transform:scale(1)}35%{color:#4a4e5a;text-shadow:none;transform:scale(.6) rotate(-30deg)}70%{color:#fff6c0;text-shadow:0 0 10px #fff,0 0 18px #ffc61a;transform:scale(1.7) rotate(8deg)}100%{transform:scale(1) rotate(0)}}
 @keyframes rsBurst{0%{opacity:0;transform:scale(.2) rotate(0)}30%{opacity:1}100%{opacity:0;transform:scale(1.6) rotate(60deg)}}
 @keyframes rsLose{0%{color:#ffd23f;transform:none}20%,40%{transform:translateX(-3px) rotate(-12deg);color:#ff3d3d}30%,50%{transform:translateX(3px) rotate(12deg);color:#ff3d3d}100%{color:#4a4e5a;transform:translateY(6px) scale(.8);opacity:.6}}
 .rrank .dl{display:inline-block;font-size:18px;-webkit-text-stroke:3px #16181d;paint-order:stroke fill}.rrank .dl.up{color:#5bff6a;animation:dlUp 1s ease-out both}.rrank .dl.dn{color:#ff4d5e;animation:dlDn .9s ease-out both}
@@ -280,6 +280,10 @@ body[data-ctl=buttons] .gz{display:none}body:not([data-ctl=buttons]) .pad,body:n
 .wpin{position:absolute;left:50%;top:-9px;transform:translateX(-50%);width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-top:15px solid #fff;filter:drop-shadow(0 2px 0 #16181d);z-index:2}
 .wtx{font:900 16px Rubik,sans-serif;color:#16181d}
 .rrank .dl.roll{color:#ffd23f;animation:none}.rrank .dl.pop{animation:dlUp .5s ease-out both}
+.rrank{position:relative}.rrank.flash::after{content:'';position:absolute;inset:-14px -20px;border-radius:18px;background:radial-gradient(circle,#fff 0 40%,rgba(255,255,255,.7) 60%,transparent 75%);pointer-events:none;animation:rkFlash .7s ease-out both}
+@keyframes rkFlash{0%{opacity:1;transform:scale(.6)}25%{opacity:1;transform:scale(1.15)}100%{opacity:0;transform:scale(1.3)}}
+.rk.rkup{animation:rkUp .8s cubic-bezier(.2,1.8,.4,1) both;box-shadow:0 2px 0 #16181d,0 0 14px 4px rgba(255,255,255,.9)}
+@keyframes rkUp{0%{transform:scale(.3);filter:brightness(3)}60%{transform:scale(1.35);filter:brightness(1.6)}100%{transform:scale(1);filter:none}}
 </style>
 </head>
 <body>
@@ -806,7 +810,7 @@ let RANK={r:0,s:2};try{const o=JSON.parse(lsGet('bb-rank-'+PLAT)||'null');if(o&&
 function showRank(){const e=$('mRank');if(e)e.innerHTML=rkHTML(RANK.r)+pipsHTML(RANK.s)}
 /* 段位加減星：低段贏 +2~3、高段贏 +1~2；輸了先轉「免扣轉盤」，轉中免扣 */
 const rkTier=r=>r<9?0:r<18?1:2;   // 0：新手～新秀　1：先鋒～達人　2：大師以上
-function rankAfter(sorted,mine){const box=$('resRank');box.hidden=true;box.innerHTML='';clearTimeout(rankAfter.t);
+function rankAfter(sorted,mine){const box=$('resRank');box.hidden=true;box.innerHTML='';box.classList.remove('flash');clearTimeout(rankAfter.t);
   if(!g.timed||!mine||sorted.length<2)return;if(g.mode==='solo'&&!AIS.length)return;
   const N=sorted.length,p=mine.place,tie=sorted.filter(r=>r.place===1).length>1&&p===1,tr=rkTier(RANK.r);
   const win=N===2?(!tie&&p===1):(p===1&&!tie),half=N>2&&!win&&p<=N/2;
@@ -818,11 +822,21 @@ function rankAfter(sorted,mine){const box=$('resRank');box.hidden=true;box.inner
   if(RANK.s>=5){if(RANK.r<RTOP){RANK.r++;RANK.s=Math.min(4,2+(RANK.s-5));up=true}else RANK.s=5}
   if(RANK.s<0){if(RANK.r>0){RANK.r--;RANK.s=2;dn=true}else RANK.s=0}
   lsSet('bb-rank-'+PLAT,JSON.stringify(RANK));showRank();savePf();
-  const final=()=>{const lead=d>0?0.9:0;   // 加星時先擲骰動畫，星星晚一點彈出
-    box.innerHTML=rkHTML(up||dn?RANK.r:old.r)+pipsHTML(RANK.s,up||dn?null:old.s,lead)+`<span class="dl ${d>0||(spin&&spin.free)?'up':d<0?'dn':''}" id="rkDl">${d>0?'+'+d+' 星':d<0?d+' 星':spin&&spin.free?'免扣！':'±0'}</span>`+(up?`<span class="lvup">升段！${rkName(RANK.r)}</span>`:'')+(dn?`<span class="lvdn">降段… ${rkName(old.r)} → ${rkName(RANK.r)}</span>`:'')+(note?`<span class="note">${note}</span>`:'');
-    box.hidden=false;
-    if(d>0){const el=$('rkDl');el.classList.add('roll');let k=0;const iv=setInterval(()=>{el.textContent='+'+(1+(k++%3))+' 星';SND.move()},70);setTimeout(()=>{clearInterval(iv);el.textContent='+'+d+' 星';el.classList.remove('roll');el.classList.add('pop')},850)}
-    if(up){setTimeout(()=>{SND.event();setTimeout(()=>SND.win(),350)},d>0?900:0)}else if(dn)SND.starDown(0);else{const ns=RANK.s-old.s;for(let i=0;i<Math.abs(ns);i++)setTimeout(()=>ns>0?SND.starUp(i):SND.starDown(i),ns>0?500+lead*1000+300*i:500+250*i)}};
+  const dlHTML=()=>`<span class="dl ${d>0||(spin&&spin.free)?'up':d<0?'dn':''}" id="rkDl">${d>0?'+'+d+' 星':d<0?d+' 星':spin&&spin.free?'免扣！':'±0'}</span>`;
+  const roll=()=>{const el=$('rkDl');if(!el||d<=0)return;el.classList.add('roll');let k=0;const iv=setInterval(()=>{el.textContent='+'+(1+(k++%3))+' 星';SND.move()},70);setTimeout(()=>{clearInterval(iv);el.textContent='+'+d+' 星';el.classList.remove('roll');el.classList.add('pop')},850)};
+  const final=()=>{const lead=d>0?0.9:0;   // 加星時先擲骰動畫，星星晚一點從空的變填滿
+    if(up){   // 升段：先把舊段位的星星補滿 → 閃白 → 換成新段位
+      const fill=5-old.s,tFull=(lead+.5+.3*fill+.35)*1000;
+      box.innerHTML=rkHTML(old.r)+pipsHTML(5,old.s,lead)+dlHTML();box.hidden=false;roll();
+      for(let i=0;i<fill;i++)setTimeout(()=>SND.starUp(i),500+lead*1000+300*i);
+      rankAfter.t=setTimeout(()=>{box.classList.remove('flash');void box.offsetWidth;box.classList.add('flash');SND.event();
+        box.innerHTML=rkHTML(RANK.r).replace('class="rk','class="rk rkup')+pipsHTML(RANK.s,0,.25)+`<span class="dl up">+${d} 星</span><span class="lvup">升段！${rkName(old.r)} → ${rkName(RANK.r)}</span>`;
+        setTimeout(()=>SND.win(),300);for(let i=0;i<RANK.s;i++)setTimeout(()=>SND.starUp(i),750+300*i)},tFull);
+      return}
+    box.innerHTML=rkHTML(old.r)+pipsHTML(RANK.s,dn?null:old.s,lead)+dlHTML()+(dn?`<span class="lvdn">降段… ${rkName(old.r)} → ${rkName(RANK.r)}</span>`:'')+(note?`<span class="note">${note}</span>`:'');
+    if(dn)box.innerHTML=rkHTML(RANK.r)+pipsHTML(RANK.s)+dlHTML()+`<span class="lvdn">降段… ${rkName(old.r)} → ${rkName(RANK.r)}</span>`;
+    box.hidden=false;roll();
+    if(dn)SND.starDown(0);else{const ns=RANK.s-old.s;for(let i=0;i<Math.abs(ns);i++)setTimeout(()=>ns>0?SND.starUp(i):SND.starDown(i),ns>0?500+lead*1000+300*i:500+250*i)}};
   if(!spin){final();return}
   // 免扣轉盤
   const deg=spin.pr*360,land=spin.free?Math.random()*deg*.8+deg*.1:deg+Math.random()*(360-deg)*.8+(360-deg)*.1,rot=360*5+(360-land);
@@ -929,7 +943,7 @@ function showResult(){
     const same=i>0&&sorted[i-1].place===r.place;
     [same?'同':'第'+r.place,r.name+(r.out?'・出局':''),r.ko,r.lines,r.h].forEach((v,j)=>{const td=document.createElement('td');if(j===1)td.innerHTML=(r.sr?starHTML(r.sr):'')+avHTML(r.name)+escH(v);else td.textContent=v;tr.appendChild(td)});tb.appendChild(tr)});
   try{rankAfter(sorted,mine)}catch(e){console.error(e)}
-  $('resSub').textContent=solo1?`被 KO ${g.dl.length} 次・分數 ${g.score}`:t;if(g.starUp){const u=document.createElement('span');u.className='starup';u.innerHTML='升星！ '+starHTML(g.starUp);$('resSub').appendChild(u);g.starUp=0}{const rb=$('resRev'),kid=(g.dl||[]).filter(x=>x&&x!=='-').pop();let ka=kid&&AIS.find(a=>a.id===kid);
+  $('resSub').textContent=solo1?`被 KO ${g.dl.length} 次・分數 ${g.score}`:t;if(g.starUp){const u=document.createElement('span');u.className='starup';u.innerHTML='升星！ '+starHTML(g.starUp);$('resSub').appendChild(u);g.starUp=0}{const rb=$('resRev'),lost=!!mine&&mine.place>1,kid=lost&&(g.dl||[]).filter(x=>x&&x!=='-').pop();let ka=kid&&AIS.find(a=>a.id===kid);
     if(!ka&&mine&&mine.place>1){const w=sorted.find(r=>!r.me&&r.place<mine.place&&AIS.some(a=>a.id===r.id));if(w)ka=AIS.find(a=>a.id===w.id)}  // 沒被 KO 但輸了：向贏過你的對手復仇rb.hidden=true;REV=null;
     if(ka&&(ka.gh&&ka.gh.rec||AIL[ka.lv])){REV={name:ka.name,gh:ka.gh&&ka.gh.rec?ka.gh:null,lv:ka.lv};rb.textContent=`向 ${ka.name} 復仇`;rb.hidden=false}}
   $('res').hidden=false;
