@@ -386,7 +386,7 @@ body[data-ctl=buttons] .gz{display:none}body:not([data-ctl=buttons]) .pad,body:n
 </main>
 <script>
 {
-const DIGROWS=6,COLS=10,ROWS=22,HID=2,DAS=120,ARR=22,SDD=170,SDR=45,CLR=300;
+const DIGROWS=6,COLS=10,ROWS=22,HID=2,DAS=150,ARR=28,SDD=170,SDR=45,CLR=300;
 const COL=['','#19d3f7','#2a5cff','#ff8a12','#ffd200','#3fd43a','#e83fd2','#ff2e45','#8a90a6','#bomb'];
 let BOMB=true;const isG=v=>v===8||v===9;
 /* 垃圾行：炸彈模式每行一顆炸彈；每 2 行或每次攻擊換欄 */
@@ -552,7 +552,7 @@ function update(dt){
   if(!g.clearing&&g.incoming.length&&g.incoming[0].due<=g.t&&!evOn('shield'))riseNow();
   if(g.clearing){g.clearing.t+=dt;if(g.clearing.t>=CLR)finishClear();return}
   if(!g.cur)return;
-  if(held){das+=dt;if(das>=DAS){arr+=dt;while(arr>=ARR){arr-=ARR;if(!move(held)){arr=0;break}}}}
+  if(held){const d0=das;das+=Math.min(dt,34);if(das>=DAS){if(d0<DAS){arr=0;if(!move(held))arr=0}else{arr=Math.min(arr+Math.min(dt,34),ARR*1.5);while(arr>=ARR){arr-=ARR;if(!move(held)){arr=0;break}}}}}  // 卡頓時不一次補走多格
   if(soft&&padSoft&&sdT+dt>=SDD){soft=false;padSoft=false;hardDrop();return}
   if(soft){sdT+=dt;if(sdT>=SDD){sdA+=dt;while(sdA>=SDR){sdA-=SDR;if(!softStep()){sdA=0;break}}}}
   const gi=evOn('grav')?Math.min(grav(),40):grav();
