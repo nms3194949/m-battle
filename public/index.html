@@ -121,6 +121,9 @@ select{font:800 16px Rubik,sans-serif;min-height:44px;border:3px solid var(--lin
 .combo b{display:block;font:400 clamp(46px,13vw,76px)/.9 "Lilita One",Rubik,sans-serif;color:#3cc6ff;-webkit-text-stroke:7px #0b1b3a;paint-order:stroke fill;text-shadow:0 5px 0 #0b1b3a}
 .combo span{display:block;font:400 clamp(16px,4.6vw,26px)/1 "Lilita One",Rubik,sans-serif;color:#c8f3ff;-webkit-text-stroke:4px #0b1b3a;paint-order:stroke fill;letter-spacing:.04em;transform:rotate(-4deg)}
 .combo.on{animation:combo 1.5s ease-out}
+/* 自己的 COMBO 移到盤面左側（暫存欄上），不遮盤面 */
+#combo{left:auto;right:calc(100% + 4px);top:auto;bottom:30%;width:var(--pod,80px);display:flex;flex-direction:column;align-items:center;z-index:7}
+#combo b{font-size:clamp(28px,8vw,58px);-webkit-text-stroke:5px #0b1b3a}#combo span{font-size:clamp(10px,2.8vw,19px);-webkit-text-stroke:3px #0b1b3a;white-space:nowrap}
 @keyframes combo{0%{opacity:0;transform:scale(.3)}12%{opacity:1;transform:scale(1.22)}22%{transform:scale(1)}55%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
 .combo.sm b{font-size:clamp(24px,6vw,40px);-webkit-text-stroke:5px #0b1b3a}.combo.sm span{font-size:clamp(9px,2.4vw,14px);-webkit-text-stroke:3px #0b1b3a}
 .clabel{position:absolute;right:-16px;bottom:-14px;font:400 clamp(20px,5.4vw,30px)/.92 "Lilita One",Rubik,sans-serif;color:#8dff3a;-webkit-text-stroke:6px #0f2008;paint-order:stroke fill;text-align:right;transform:rotate(-7deg);transform-origin:right bottom;pointer-events:none;white-space:pre-line;z-index:3;transition:opacity .6s}
