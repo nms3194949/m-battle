@@ -768,7 +768,9 @@ function ko(){
   g.running=false;g.over=true;g.cur=null;g.clearing=null;g.koT=0;musStop();setPhase('');stamp($('stamp'));
   overlay('KO',`分數 ${g.score}・消了 ${g.lines} 行`);setTimeout(()=>{if(!g.running)openMenu('solo',`KO・分數 ${g.score}・消 ${g.lines} 行・攻擊 ${g.sent}`)},1400);
 }
-function respawn(){g.board=Array.from({length:ROWS},()=>Array(COLS).fill(0));if(g.dig)fillDig();g.koT=null;g.topout=false;g.combo=-1;g.b2b=false;next()}
+/* 被 KO 後保留剩下的方塊：只削掉最上層，讓頂端空出 10 行繼續打 */
+function koTrim(B){let r0=B.findIndex(r=>r.some(v=>v));if(r0<0)return B;const need=HID+10-r0;if(need>0){B.splice(r0,need);while(B.length<ROWS)B.unshift(Array(COLS).fill(0))}return B}
+function respawn(){koTrim(g.board);g.koT=null;g.topout=false;g.combo=-1;g.b2b=false;next()}
 function height(){for(let r=HID;r<ROWS;r++)if(g.board[r]&&g.board[r].some(v=>v))return ROWS-r;return 0}
 function checkEnd(){const alive=everyone().filter(p=>!p.out);if(alive.length<=1){endMatch();return true}return false}
 function timeUp(){endMatch()}
@@ -890,7 +892,7 @@ function aiEval(b){let holes=0,bump=0,agg=0,lines=0;const hs=[];for(let c=0;c<CO
   return lines*7.6-holes*7.2-agg*.51-bump*.36}
 function aiKO(a){a.fall=null;const killer=a.lastHit&&performance.now()-a.lastHit.t<20000?a.lastHit.id:'-';a.dl.push(killer);SND.ko();
   if(g.elim){a.pl=aliveCount();a.out=true;a.incoming=[];return}
-  a.board=emptyB();if(a.dig)for(let r=ROWS-DIGROWS;r<ROWS;r++)a.board[r]=gRow(a);a.incoming=[];a.combo=-1;a.b2b=false;a.resp=1000}
+  koTrim(a.board);a.incoming=[];a.combo=-1;a.b2b=false;a.resp=1000}
 function aiPick(a,alive){const c=alive.filter(id=>id!==a.id);a.target=c.length?c[rnd(c.length)]:null;a.rt=6000+rnd(6000)}
 function aiSend(a,n){a.sent+=n;const t=a.target;if(!t)return;
   if(t===myId()){g.incoming.push({n,h:g.hole,due:g.t+520,from:a.id});incomingFx(n,a.id);return}
