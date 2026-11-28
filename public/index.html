@@ -444,7 +444,7 @@ let CBUS=null;function cbus(){if(CBUS)return CBUS;const b=AC.createGain(),dl=AC.
   dl.delayTime.value=.12;fb.gain.value=.25;lp.type='lowpass';lp.frequency.value=2800;wet.gain.value=.3;b.connect(SG);b.connect(dl);dl.connect(lp).connect(fb).connect(dl);lp.connect(wet).connect(SG);return CBUS=b}
 function saw2(f,t,dur,vol,cut0,cut1,dest){[-12,12].forEach(dt=>{const o=AC.createOscillator(),fl=AC.createBiquadFilter(),gn=AC.createGain();o.type='sawtooth';o.frequency.value=f;o.detune.value=dt;fl.type='lowpass';fl.Q.value=6;fl.frequency.setValueAtTime(cut0,t);fl.frequency.exponentialRampToValueAtTime(cut1,t+.08);fl.frequency.exponentialRampToValueAtTime(Math.max(400,cut1*.3),t+dur);
   gn.gain.setValueAtTime(0,t);gn.gain.linearRampToValueAtTime(vol,t+.006);gn.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(fl).connect(gn).connect(dest);o.onended=()=>{o.disconnect();fl.disconnect();gn.disconnect()};o.start(t);o.stop(t+dur+.02)})}
-function comboSnd(n){if(!AC)return;const k=Math.min(n,14),sc=[0,2,4,5,7,9,11,12,14,16,17,19,21,23,24],m=62+sc[k],f=mf(m),t=AC.currentTime+.04,B=cbus(),pw=Math.min(1,.6+k*.03);
+function comboSnd(n){if(!AC)return;const k=Math.min(n,9),sc=[0,2,4,5,7,9,11,12,14,16,17,19,21,23,24],m=62+sc[k],f=mf(m),t=AC.currentTime+.04,B=cbus(),pw=Math.min(1,.6+k*.03);
   // 簡化版：上衝音＋乾淨的主音（根音＋八度），連擊越高越亮、越長
   {const o=AC.createOscillator(),gn=AC.createGain();o.type='square';o.frequency.setValueAtTime(f/2,t);o.frequency.exponentialRampToValueAtTime(f,t+.09);gn.gain.setValueAtTime(.06*pw,t);gn.gain.exponentialRampToValueAtTime(.0001,t+.1);o.connect(gn).connect(B);o.start(t);o.stop(t+.12)}
   const dur=.3+k*.02,cut=Math.min(7000,1600+k*400);
