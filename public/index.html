@@ -768,8 +768,9 @@ function ko(){
   g.running=false;g.over=true;g.cur=null;g.clearing=null;g.koT=0;musStop();setPhase('');stamp($('stamp'));
   overlay('KO',`分數 ${g.score}・消了 ${g.lines} 行`);setTimeout(()=>{if(!g.running)openMenu('solo',`KO・分數 ${g.score}・消 ${g.lines} 行・攻擊 ${g.sent}`)},1400);
 }
-/* 被 KO 後保留剩下的方塊：只削掉最上層，讓頂端空出 10 行繼續打 */
-function koTrim(B){let r0=B.findIndex(r=>r.some(v=>v));if(r0<0)return B;const need=HID+10-r0;if(need>0){B.splice(r0,need);while(B.length<ROWS)B.unshift(Array(COLS).fill(0))}return B}
+/* 被 KO 後（原版規則）：垃圾行全部移除，自己排的方塊照原本順序往下掉；若自己的方塊還是太高，再削掉最上層留 10 行空間 */
+function koTrim(B){const keep=B.filter(r=>r.some(v=>v&&!isG(v)));while(keep.length<ROWS)keep.unshift(Array(COLS).fill(0));B.splice(0,B.length,...keep);
+  const r0=B.findIndex(r=>r.some(v=>v));if(r0>=0&&HID+10-r0>0){B.splice(r0,HID+10-r0);while(B.length<ROWS)B.unshift(Array(COLS).fill(0))}return B}
 function respawn(){koTrim(g.board);g.koT=null;g.topout=false;g.combo=-1;g.b2b=false;next()}
 function height(){for(let r=HID;r<ROWS;r++)if(g.board[r]&&g.board[r].some(v=>v))return ROWS-r;return 0}
 function checkEnd(){const alive=everyone().filter(p=>!p.out);if(alive.length<=1){endMatch();return true}return false}
