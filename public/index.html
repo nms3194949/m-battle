@@ -445,15 +445,13 @@ let CBUS=null;function cbus(){if(CBUS)return CBUS;const b=AC.createGain(),dl=AC.
 function saw2(f,t,dur,vol,cut0,cut1,dest){[-12,12].forEach(dt=>{const o=AC.createOscillator(),fl=AC.createBiquadFilter(),gn=AC.createGain();o.type='sawtooth';o.frequency.value=f;o.detune.value=dt;fl.type='lowpass';fl.Q.value=6;fl.frequency.setValueAtTime(cut0,t);fl.frequency.exponentialRampToValueAtTime(cut1,t+.08);fl.frequency.exponentialRampToValueAtTime(Math.max(400,cut1*.3),t+dur);
   gn.gain.setValueAtTime(0,t);gn.gain.linearRampToValueAtTime(vol,t+.006);gn.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(fl).connect(gn).connect(dest);o.onended=()=>{o.disconnect();fl.disconnect();gn.disconnect()};o.start(t);o.stop(t+dur+.02)})}
 function comboSnd(n){if(!AC)return;const k=Math.min(n,14),sc=[0,2,4,5,7,9,11,12,14,16,17,19,21,23,24],m=62+sc[k],f=mf(m),t=AC.currentTime+.04,B=cbus(),pw=Math.min(1,.6+k*.03);
-  // 簡化版：衝擊低音＋上衝音＋乾淨的主音（根音＋八度），連擊越高越亮、越長
-  tone(170,.2,'sine',.55*pw,42,.04);noise(.06,.18*pw,2600,.04);
+  // 簡化版：上衝音＋乾淨的主音（根音＋八度），連擊越高越亮、越長
   {const o=AC.createOscillator(),gn=AC.createGain();o.type='square';o.frequency.setValueAtTime(f/2,t);o.frequency.exponentialRampToValueAtTime(f,t+.09);gn.gain.setValueAtTime(.06*pw,t);gn.gain.exponentialRampToValueAtTime(.0001,t+.1);o.connect(gn).connect(B);o.start(t);o.stop(t+.12)}
   const dur=.3+k*.02,cut=Math.min(7000,1600+k*400);
   [[0,'sawtooth',.07],[12,'square',.035]].forEach(([x,ty,v])=>{const o=AC.createOscillator(),fl=AC.createBiquadFilter(),gn=AC.createGain(),st=t+.03;o.type=ty;o.frequency.value=mf(m+x);fl.type='lowpass';fl.Q.value=3;fl.frequency.setValueAtTime(600,st);fl.frequency.exponentialRampToValueAtTime(cut,st+.06);fl.frequency.exponentialRampToValueAtTime(900,st+dur);
     gn.gain.setValueAtTime(0,st);gn.gain.linearRampToValueAtTime(v*pw,st+.006);gn.gain.exponentialRampToValueAtTime(.0001,st+dur);o.connect(fl).connect(gn).connect(B);o.onended=()=>{o.disconnect();fl.disconnect();gn.disconnect()};o.start(st);o.stop(st+dur+.02)});
   tone(mf(m-12),dur,'triangle',.14*pw,0,.07,B);
-  if(k>=8)tone(mf(m+19),.18,'triangle',.05,0,.14,B);   // 高連擊多一個高音點綴
-  if(k>=10)tone(90,.3,'sine',.3,38,.18)}
+  if(k>=8)tone(mf(m+19),.18,"triangle",.05,0,.14,B)}   // 高連擊多一個高音點綴
 const SND={
   move:()=>tone(700,.03,'square',.04),
   rot:()=>tone(820,.05,'square',.06,1250),
