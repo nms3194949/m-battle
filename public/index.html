@@ -179,7 +179,7 @@ body[data-ctl=buttons] .gz{display:none}body:not([data-ctl=buttons]) .pad,body:n
 .inroom{display:flex;flex-direction:column;gap:6px}.inroom[hidden]{display:none}
 .mst{margin:0;font-size:11px;line-height:1.4;color:#aeb4c0;text-align:center}.mst:empty{display:none}
 .menu[data-pane=main] .mst{display:none}
-.nick{border:0;background:transparent;font:900 inherit;font-size:inherit;color:inherit;width:6.5em;min-width:2.8em;min-height:0;padding:0;border-radius:4px;outline:none;text-overflow:ellipsis}
+.nick{border:0;background:transparent;font:900 inherit;font-size:inherit;color:inherit;width:6.5em;min-width:2.6em;max-width:11em;flex:0 1 auto;min-height:0;padding:0;border-radius:4px;outline:none;text-overflow:ellipsis}
 .nick:focus{background:#fff7c2;box-shadow:0 0 0 2px var(--acc)}
 .mytag{font:800 .78em Rubik,sans-serif;color:#7a8191;margin-left:-2px;flex:none}
 .star{display:inline-block;font:900 1em/1 sans-serif;letter-spacing:-.08em;margin-right:.25em;vertical-align:-.05em;white-space:nowrap;position:relative;flex:none}
@@ -201,6 +201,7 @@ body[data-ctl=buttons] .gz{display:none}body:not([data-ctl=buttons]) .pad,body:n
 .starup{display:block;margin-top:6px;font-weight:900;font-size:1.05em;color:#ffe066;text-shadow:0 0 8px rgba(255,210,63,.9);animation:stPulse .8s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.star,.star::after,.starup{animation:none!important}}
 .tag.me .pen{width:14px;height:14px;flex:none;opacity:.55}
+@media (max-width:560px){.tag{gap:3px;padding:2px 6px 2px 3px;border-width:2px}.tag i{min-width:22px;height:22px;padding:0 4px;font-size:13px}.tag.me .pen,#myStar{display:none}.mytag{font-size:.7em;margin-left:0}.tag.op{padding:2px 3px 2px 6px}}
 @media(max-width:600px){.menu{padding:7px;gap:6px}.msel label{flex-direction:column;align-items:stretch;gap:2px}.msel select{max-width:none;min-height:32px;font-size:13px}.mbtn{min-height:34px;font-size:13px}}
 .menu{container-type:inline-size;justify-content:safe center;scrollbar-width:none;gap:clamp(4px,3cqi,8px);padding:clamp(6px,4cqi,10px)}.menu::-webkit-scrollbar{display:none}
 .msel label{flex-direction:column;align-items:stretch;gap:2px;font-size:clamp(11px,5.5cqi,13px)}
@@ -521,7 +522,7 @@ function lockPiece(){
     if(txt){showLabel($('clabel'),txt,cls,b2b);if(g.mode==='online')pres({lb:(b2b?'B2B|':'')+cls+'|'+txt,lq:++labSeq,cb:g.combo})}
     if(n&&g.combo>=1){showCombo($('combo'),g.combo);SND.combo(g.combo)}
     if(pc)pop('PERFECT\nCLEAR');
-    if(ts)FX.ts={cells:placed.slice(),t:0};}catch(e){console.error(e)}
+    if(ts)FX.ts={cells:placed.slice(),t:0};}catch(e){repErr(e,'label')}
   if(n>0){
     for(const r of full)for(let c=0;c<COLS;c++){const col=COL[g.board[r][c]];for(let k=0;k<(n>=4?3:2);k++)P.push({x:c+.5,y:r+.5,vx:(Math.random()-.5)*.03,vy:-.006-Math.random()*.022,life:0,max:550+Math.random()*450,col})}
     if(n>=4||ts)shake=Math.max(shake,n>=4?9:7);if(boom.length)bombFx(boom,placed);
@@ -545,8 +546,8 @@ function update(dt){
   g.t+=dt;
   if(g.timed){const before=Math.ceil(g.timeLeft/1000);g.timeLeft-=dt;const after=Math.ceil(g.timeLeft/1000);if(after<before&&after<=10&&after>0)SND.tick();
     setPhase(g.timeLeft>60000?'':g.timeLeft>20000?'warm':'hot');if(g.timeLeft<=0){g.timeLeft=0;evClear();timeUp();return}}
-  try{evStep()}catch(e){console.error(e)}
-  try{aisStep(dt)}catch(e){console.error(e)}
+  try{evStep()}catch(e){repErr(e,'event')}
+  try{aisStep(dt)}catch(e){repErr(e,'ai')}
   if(g.elim&&checkEnd())return;
   if(g.out)return;
   g.tgT=(g.tgT||0)-dt;if(g.tgT<=0){g.tgT=1400+rnd(1600);const l=foes().filter(f=>!f.out);if(l.length>1){const c=l.filter(f=>f.id!==g.target);g.target=c[rnd(c.length)].id}}
@@ -554,7 +555,7 @@ function update(dt){
   if(g.mode==='solo'&&$('foe').value==='cpu'){cpuT-=dt;if(cpuT<=0){{const n=1+rnd(3);g.incoming.push({n,h:g.hole,due:g.t+520});incomingFx(n)}cpuT=6000+rnd(5000)}}
   if(!g.clearing&&g.incoming.length&&g.incoming[0].due<=g.t&&!evOn('shield'))riseNow();
   if(g.clearing){g.clearing.t+=dt;if(g.clearing.t>=CLR)finishClear();return}
-  if(!g.cur)return;
+  if(!g.cur){g.stuckT=(g.stuckT||0)+dt;if(g.stuckT>700&&!g.topout){g.stuckT=0;repErr(new Error('stuck: no piece'),'watchdog');try{next()}catch(e){repErr(e,'watchdog-next')}}return}g.stuckT=0;  // 保險：卡住沒有方塊時自動補下一塊
   if(held){const d0=das;das+=Math.min(dt,34);if(das>=DAS){if(d0<DAS){arr=0;if(!move(held))arr=0}else{arr=Math.min(arr+Math.min(dt,34),ARR*1.5);while(arr>=ARR){arr-=ARR;if(!move(held)){arr=0;break}}}}}  // 卡頓時不一次補走多格
   if(soft&&padSoft&&sdT+dt>=SDD){soft=false;padSoft=false;hardDrop();return}
   if(soft){sdT+=dt;if(sdT>=SDD){sdA+=dt;while(sdA>=SDR){sdA-=SDR;if(!softStep()){sdA=0;break}}}}
@@ -816,7 +817,7 @@ function buildLvl(){const sel=$('lvl'),fo=$('foe');if(!sel||!fo)return;const cur
   for(let n=1;n<=5;n++){const o=new Option(n<=BEST?'★'.repeat(n)+`　${n} 星`:`${n} 星　🔒 達到 ${n}★ 解鎖`,String(n));o.disabled=n>BEST;sel.add(o)}sel.value=+cur<=BEST?cur:'0';
   for(const o of fo.options){const need=AISTAR[o.value];if(!need)continue;const base=AIL[o.value].name;o.disabled=need>BEST;o.textContent=need>BEST?`${base}　🔒 ${need}★`:base}
   if(fo.selectedOptions[0]&&fo.selectedOptions[0].disabled){fo.value='ai2'}}
-function starHTML(n,c){n=Math.max(1,Math.min(5,n|0||1));return `<span class="star s${n}" title="${n} 星"><u>${c?'★':'★'.repeat(n)}</u><i>${c?'★':'★'.repeat(n)}</i>${c?'<b>'+n+'</b>':''}</span>`}
+function starHTML(n,c){n=Math.max(1,Math.min(5,n|0||1));return `<span class="star s${n}" title="${n} 星">${c?'':'<u>'+'★'.repeat(n)+'</u>'}<i>${c?'★':'★'.repeat(n)}</i>${c?'<b>'+n+'</b>':''}</span>`}
 function escH(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function showMyStar(){const e=$('myStar');if(e)e.innerHTML=starHTML(myStars(),1)}
 const AIL={ai1:{ms:1150,err:.28,name:'AI・簡單',short:'簡單'},ai2:{ms:720,err:.1,name:'AI・普通',short:'普通'},ai3:{ms:430,err:.03,name:'AI・困難',short:'困難'},ai4:{ms:240,err:0,name:'AI・地獄',short:'地獄'}};
@@ -1131,9 +1132,16 @@ $('resRev').onclick=()=>{const r=REV;if(!r)return;$('res').hidden=true;const o={
 $('resOk').onclick=()=>{$('res').hidden=true;openMenu(g.mode==='online'&&M?'room':'solo',$('resSub').textContent)};
 $('nick').addEventListener('change',()=>{try{localStorage.setItem('bb-nick',nick())}catch(_){}if(M)pres({n:nick(),tg:TAG,pl:PLAT,sr:myStars()});if(LB)LB.presence({n:nick()}).catch(()=>{})});
 $('nick').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
+/* 暱稱欄寬度跟著字數走，名字完整顯示 */
+function fitNick(){const i=$('nick'),c=fitNick.c||(fitNick.c=document.createElement('canvas').getContext('2d')),cs=getComputedStyle(i);c.font=`${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;i.style.width=Math.ceil(c.measureText(i.value||i.placeholder||'玩家').width+3)+'px'}
+$('nick').addEventListener('input',fitNick);addEventListener('resize',fitNick);fitNick();if(document.fonts)document.fonts.ready.then(fitNick);
 /* ---------- 主迴圈 ---------- */
 let last=performance.now();
-function loop(now){requestAnimationFrame(loop);const dt=Math.min(100,now-last);last=now;try{update(dt)}catch(e){console.error(e)}try{draw();drawFoes()}catch(e){console.error(e)}}
+/* 錯誤回報：自動送到伺服器，後台可看（每次開啟最多 6 則） */
+let errN=0;const errSeen=new Set();function repErr(e,where){try{console.error(e);const msg=String(e&&e.message||e).slice(0,200),st=String(e&&e.stack||'').slice(0,600),k=where+msg;if(errSeen.has(k)||errN>=6||!SRV)return;errSeen.add(k);errN++;
+  fetch('/api/err',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({w:where,m:msg,s:st,v:document.querySelector('header small')?.textContent||'',ua:navigator.userAgent.slice(0,160),st:g?{t:Math.round(g.t),mode:g.mode,run:!!g.running,cur:!!g.cur,ev:g.ev&&g.ev.k}:null})}).catch(()=>{})}catch(_){}}
+addEventListener('error',e=>repErr(e.error||e.message,'window'));addEventListener('unhandledrejection',e=>repErr(e.reason,'promise'));
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(100,now-last);last=now;try{update(dt)}catch(e){repErr(e,'update')}try{draw()}catch(e){repErr(e,'draw')}try{drawFoes()}catch(e){repErr(e,'foes')}}
 reset('solo');g.over=true;openMenu(new URLSearchParams(location.search).get('r')?'room':'solo');requestAnimationFrame(loop);
 }
 </script>

@@ -257,6 +257,17 @@ export class Archive extends DurableObject {
       return json({ list: rows.map((r) => ({ id: r.id, name: r.name, tag: r.tag, apm: r.apm, plat: r.plat || "", rec: r.data })) });
     }
 
+    // ---- 前端錯誤回報（保留最近 200 則）
+    if (p === "/api/err" && request.method === "POST") {
+      if (this.count("err:" + ip) >= 30) return json({ ok: false });
+      this.bump("err:" + ip);
+      const b = await request.json().catch(() => ({}));
+      this.sql.exec("CREATE TABLE IF NOT EXISTS errs(id INTEGER PRIMARY KEY AUTOINCREMENT, t INTEGER, w TEXT, m TEXT, s TEXT, v TEXT, ua TEXT, st TEXT)");
+      this.sql.exec("INSERT INTO errs(t,w,m,s,v,ua,st) VALUES(?,?,?,?,?,?,?)", Date.now(), String(b.w || "").slice(0, 30), String(b.m || "").slice(0, 200), String(b.s || "").slice(0, 600), String(b.v || "").slice(0, 20), String(b.ua || "").slice(0, 160), JSON.stringify(b.st || null).slice(0, 300));
+      this.sql.exec("DELETE FROM errs WHERE id <= (SELECT MAX(id) FROM errs) - 200");
+      return json({ ok: true });
+    }
+
     // ---- 玩家資料備份（引繼碼）
     if (p === "/api/profile") {
       if (request.method === "POST") {
@@ -295,7 +306,8 @@ export class Archive extends DurableObject {
         const total = this.sql.exec("SELECT COUNT(*) n, COALESCE(SUM(LENGTH(data)),0) bytes FROM replays").toArray()[0];
         const recent = this.sql.exec("SELECT id,uid,name,tag,apm,lines,tier,created,ip,plat FROM replays ORDER BY id DESC LIMIT 40").toArray();
         const top = this.sql.exec("SELECT uid,name,tag,MAX(plat) plat,COUNT(*) n,MAX(apm) apm FROM replays GROUP BY uid ORDER BY n DESC LIMIT 15").toArray();
-        return json({ ok: true, cfg: c, days, tiers, total, recent, top, tierEdges: TIERS, alerts: this.get("alerts", []), bans: this.get("bans", []).length, line: !!(this.env.LINE_TOKEN && this.env.LINE_TO) });
+        let errs = []; try { errs = this.sql.exec("SELECT t,w,m,s,v,ua,st FROM errs ORDER BY id DESC LIMIT 30").toArray(); } catch (_) {}
+        return json({ ok: true, cfg: c, days, tiers, total, recent, top, errs, tierEdges: TIERS, alerts: this.get("alerts", []), bans: this.get("bans", []).length, line: !!(this.env.LINE_TOKEN && this.env.LINE_TO) });
       }
       if (a === "config" && request.method === "POST") {
         const b = await request.json().catch(() => ({}));

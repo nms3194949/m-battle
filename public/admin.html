@@ -106,6 +106,12 @@ th{color:var(--mut);font-weight:600}td.n,th.n{text-align:right;font-variant-nume
       <div class="row"><button class="gray" id="testNotify">發送測試通知</button></div>
       <ul class="alerts" id="alerts"></ul>
     </section>
+
+    <section class="card">
+      <h2>玩家端錯誤回報</h2>
+      <p class="msg">遊戲發生錯誤（例如畫面卡住）時自動回報，保留最近 200 則，這裡顯示 30 則。</p>
+      <ul class="alerts" id="errs"></ul>
+    </section>
   </div>
 </main>
 <script>
@@ -130,6 +136,7 @@ async function load(){
   $('top').innerHTML=d.top.map(r=>`<tr><td>${esc(r.name)}#${esc(r.tag)}${r.plat==='m'?'M':''}</td><td><code>${esc(r.uid)}</code></td><td class="n">${r.n}</td><td class="n">${r.apm}</td><td><button class="red" data-ban="${esc(r.uid)}">封鎖</button></td></tr>`).join('')||'<tr><td colspan="5">還沒有紀錄</td></tr>';
   $('recent').innerHTML=d.recent.map(r=>`<tr><td>${fmt(r.created)}</td><td>${esc(r.name)}#${esc(r.tag)}${r.plat==='m'?'M':''}</td><td class="n">${r.apm}</td><td class="n">${r.lines}</td><td class="n">${r.tier}</td><td>${esc(r.ip)}</td><td><button class="gray" data-del="${r.id}">刪除</button></td></tr>`).join('')||'<tr><td colspan="7">還沒有紀錄</td></tr>';
   $('lineState').textContent=d.line?'LINE 通知已設定：用量警示會推送到你的 LINE。':'尚未設定 LINE 通知（LINE_TOKEN、LINE_TO）。警示只會記錄在下方。';
+  $('errs').innerHTML=(d.errs||[]).map(e=>`<li><time>${fmt(e.t)}</time><b>[${esc(e.w)}]</b> ${esc(e.m)} <span class="msg">${esc(e.v)}・${esc(/Mobile|Android|iPhone/.test(e.ua)?'手機':'電腦')}・${esc(e.st||'')}</span>${e.s?`<details><summary class="msg">詳細</summary><pre style="white-space:pre-wrap;font-size:11px">${esc(e.s)}</pre></details>`:''}</li>`).join('')||'<li class="msg">目前沒有錯誤</li>';
   $('alerts').innerHTML=d.alerts.map(a=>`<li><time>${fmt(a.t)}</time>${esc(a.text)}</li>`).join('')||'<li class="msg">目前沒有通知</li>';
 }
 function showLogin(m){$('login').hidden=false;$('app').hidden=true;$('logout').hidden=true;$('lmsg').textContent=m||''}
