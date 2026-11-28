@@ -181,17 +181,18 @@ body[data-ctl=buttons] .gz{display:none}body:not([data-ctl=buttons]) .pad,body:n
 .mytag{font:800 .78em Rubik,sans-serif;color:#7a8191;margin-left:-2px;flex:none}
 .star{display:inline-block;font:900 1em/1 sans-serif;letter-spacing:-.08em;margin-right:.25em;vertical-align:-.05em;white-space:nowrap;position:relative;flex:none}
 .star.s1>i,.star.s2>i,.star.s3>i{color:transparent;-webkit-background-clip:text;background-clip:text;background-size:260% 100%}
-.star.s1>i{background-image:linear-gradient(100deg,#8e97a6 0%,#dfe5ee 38%,#fff 50%,#dfe5ee 62%,#8e97a6 100%);-webkit-text-stroke:1px #3e4552;animation:stShine 3.2s linear infinite}
-.star.s2>i{background-image:linear-gradient(100deg,#b0601f 0%,#ffbf7a 38%,#fff3e0 50%,#ffbf7a 62%,#b0601f 100%);-webkit-text-stroke:1px #5a2a08;animation:stShine 2.6s linear infinite}
-.star.s3{animation:stPulse 1.6s ease-in-out infinite}.star.s3>i{background-image:linear-gradient(100deg,#e07800 0%,#ffc61a 38%,#fff6c8 50%,#ffc61a 62%,#e07800 100%);-webkit-text-stroke:1px #5a3a00;animation:stShine 2s linear infinite}
+.star.s1>i{background-image:linear-gradient(100deg,#c3cad6 0%,#eef2f8 38%,#fff 50%,#eef2f8 62%,#c3cad6 100%);animation:stShine 3.2s linear infinite}
+.star.s2>i{background-image:linear-gradient(100deg,#e88a3a 0%,#ffc690 38%,#fff3e0 50%,#ffc690 62%,#e88a3a 100%);animation:stShine 2.6s linear infinite}
+.star.s3{animation:stPulse 1.6s ease-in-out infinite}.star.s3>i{background-image:linear-gradient(100deg,#e07800 0%,#ffc61a 38%,#fff6c8 50%,#ffc61a 62%,#e07800 100%);animation:stShine 2s linear infinite}
 .star>i{font-style:normal}.star.s4>i,.star.s5>i{color:transparent;-webkit-background-clip:text;background-clip:text;background-size:220% 100%}
-.star>u{position:absolute;left:0;top:0;text-decoration:none;color:rgba(255,255,255,.01);pointer-events:none}.star.s4>u{text-shadow:0 0 2px rgba(255,190,60,1),0 0 5px rgba(255,140,0,.7)}.star>i{position:relative}.star.s4>i{background-image:linear-gradient(100deg,#ff9a1f 0%,#ffe066 35%,#fff 48%,#ffe066 60%,#ff7a1f 100%);animation:stShine 1.8s linear infinite}
+.star>u{position:absolute;left:0;top:0;text-decoration:none;color:rgba(255,255,255,.01);pointer-events:none}.star.s1>u{text-shadow:0 0 1px #2a2f3a,0 0 1px #2a2f3a,0 0 5px rgba(220,232,255,.9)}.star.s2>u{text-shadow:0 0 1px #4a2205,0 0 1px #4a2205,0 0 6px rgba(255,150,50,.95)}.star.s3>u{text-shadow:0 0 1px #4a3000,0 0 1px #4a3000,0 0 7px rgba(255,200,0,.95)}
+.star.s4>u{text-shadow:0 0 2px rgba(255,190,60,1),0 0 5px rgba(255,140,0,.7)}.star>i{position:relative}.star.s4>i{background-image:linear-gradient(100deg,#ff9a1f 0%,#ffe066 35%,#fff 48%,#ffe066 60%,#ff7a1f 100%);animation:stShine 1.8s linear infinite}
 .star.s5{animation:stPulse 1s ease-in-out infinite}.star.s5>u{text-shadow:0 0 2px #fff,0 0 4px rgba(255,90,200,.95),0 0 7px rgba(150,120,255,.6)}.star.s5>i{background-image:linear-gradient(90deg,#ff4d6d,#ffb400,#fff35c,#4dff9a,#4dc9ff,#b46bff,#ff4d6d);background-size:300% 100%;animation:stRain 1.4s linear infinite}
 .star.s5::after{content:'✦';position:absolute;right:-.45em;top:-.55em;font-size:.7em;color:#fff;-webkit-text-fill-color:#fff;text-shadow:0 0 6px #fff,0 0 10px #ff6bd5;animation:stTw 1.2s ease-in-out infinite}
 .star.s4::after{content:'✦';position:absolute;right:-.35em;top:-.5em;font-size:.6em;color:#fff6c2;-webkit-text-fill-color:#fff6c2;text-shadow:0 0 5px #ffd23f;animation:stTw 1.8s ease-in-out infinite}
 @keyframes stPulse{50%{transform:scale(1.12)}}@keyframes stShine{from{background-position:120% 0}to{background-position:-120% 0}}@keyframes stRain{to{background-position:300% 0}}
 @keyframes stTw{0%,100%{opacity:0;transform:scale(.3) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(90deg)}}
-.fname .star{display:block;width:max-content;margin:0 auto 2px;font-size:.9em}
+.fname .star{display:block;width:max-content;margin:0 auto 3px;font-size:1.3em}.foes.many .fname .star{font-size:1.05em}
 #myStar{flex:none;display:flex;align-items:center;margin-left:4px}#myStar .star{font-size:1.05em;margin:0;display:inline-flex;align-items:center}#myStar .star b{font:900 .78em Rubik,sans-serif;margin-left:.15em;letter-spacing:0;color:#16181d;-webkit-text-fill-color:#16181d}
 .res .star,#resBody .star{font-size:1.25em;vertical-align:-.12em}
 .starup{display:block;margin-top:6px;font-weight:900;font-size:1.05em;color:#ffe066;text-shadow:0 0 8px rgba(255,210,63,.9);animation:stPulse .8s ease-in-out infinite}
@@ -812,7 +813,7 @@ function buildLvl(){const sel=$('lvl'),fo=$('foe');if(!sel||!fo)return;const cur
   for(let n=1;n<=5;n++){const o=new Option(n<=BEST?'★'.repeat(n)+`　${n} 星`:`${n} 星　🔒 達到 ${n}★ 解鎖`,String(n));o.disabled=n>BEST;sel.add(o)}sel.value=+cur<=BEST?cur:'0';
   for(const o of fo.options){const need=AISTAR[o.value];if(!need)continue;const base=AIL[o.value].name;o.disabled=need>BEST;o.textContent=need>BEST?`${base}　🔒 ${need}★`:base}
   if(fo.selectedOptions[0]&&fo.selectedOptions[0].disabled){fo.value='ai2'}}
-function starHTML(n,c){n=Math.max(1,Math.min(5,n|0||1));return `<span class="star s${n}" title="${n} 星">${n>3?'<u>'+(c?'★':'★'.repeat(n))+'</u>':''}<i>${c?'★':'★'.repeat(n)}</i>${c?'<b>'+n+'</b>':''}</span>`}
+function starHTML(n,c){n=Math.max(1,Math.min(5,n|0||1));return `<span class="star s${n}" title="${n} 星"><u>${c?'★':'★'.repeat(n)}</u><i>${c?'★':'★'.repeat(n)}</i>${c?'<b>'+n+'</b>':''}</span>`}
 function escH(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function showMyStar(){const e=$('myStar');if(e)e.innerHTML=starHTML(myStars(),1)}
 const AIL={ai1:{ms:1150,err:.28,name:'AI・簡單',short:'簡單'},ai2:{ms:720,err:.1,name:'AI・普通',short:'普通'},ai3:{ms:430,err:.03,name:'AI・困難',short:'困難'},ai4:{ms:240,err:0,name:'AI・地獄',short:'地獄'}};
@@ -885,7 +886,7 @@ const aHeight=a=>{for(let r=HID;r<ROWS;r++)if(a.board[r].some(v=>v))return ROWS-
 const better=(a,b)=>a.ko!==b.ko?a.ko>b.ko:a.lines!==b.lines?a.lines>b.lines:a.h<b.h;
 function showResult(){
   setPhase('');const all=everyone(),online=g.mode==='online';
-  const rows=all.map(p=>({sr:p.sr,name:p.name+(p.me?'（你）':''),me:!!p.me,ko:koOf(p.id,all),lines:p.l,h:p.h,out:!!p.out,pl:p.pl}));
+  const rows=all.map(p=>({id:p.id,sr:p.sr,name:p.name+(p.me?'（你）':''),me:!!p.me,ko:koOf(p.id,all),lines:p.l,h:p.h,out:!!p.out,pl:p.pl}));
   const alive=rows.filter(r=>!r.out).sort((a,b)=>better(a,b)?-1:better(b,a)?1:0),outs=rows.filter(r=>r.out).sort((a,b)=>a.pl-b.pl),sorted=[...alive,...outs];
   sorted.forEach((r,i)=>{if(r.out)r.place=r.pl||i+1;else r.place=i>0&&!sorted[i-1].out&&!better(sorted[i-1],r)?sorted[i-1].place:i+1});
   const mine=sorted.find(r=>r.me),solo1=rows.length===1,tie=!solo1&&sorted.filter(r=>r.place===1).length>1&&mine.place===1;
@@ -897,7 +898,8 @@ function showResult(){
     const same=i>0&&sorted[i-1].place===r.place;
     [same?'同':'第'+r.place,r.name+(r.out?'・出局':''),r.ko,r.lines,r.h].forEach((v,j)=>{const td=document.createElement('td');if(j===1)td.innerHTML=(r.sr?starHTML(r.sr):'')+escH(v);else td.textContent=v;tr.appendChild(td)});tb.appendChild(tr)});
   try{rankAfter(sorted,mine)}catch(e){console.error(e)}
-  $('resSub').textContent=solo1?`被 KO ${g.dl.length} 次・分數 ${g.score}`:t;if(g.starUp){const u=document.createElement('span');u.className='starup';u.innerHTML='升星！ '+starHTML(g.starUp);$('resSub').appendChild(u);g.starUp=0}{const rb=$('resRev'),kid=(g.dl||[]).filter(x=>x&&x!=='-').pop(),ka=kid&&AIS.find(a=>a.id===kid);rb.hidden=true;REV=null;
+  $('resSub').textContent=solo1?`被 KO ${g.dl.length} 次・分數 ${g.score}`:t;if(g.starUp){const u=document.createElement('span');u.className='starup';u.innerHTML='升星！ '+starHTML(g.starUp);$('resSub').appendChild(u);g.starUp=0}{const rb=$('resRev'),kid=(g.dl||[]).filter(x=>x&&x!=='-').pop();let ka=kid&&AIS.find(a=>a.id===kid);
+    if(!ka&&mine&&mine.place>1){const w=sorted.find(r=>!r.me&&r.place<mine.place&&AIS.some(a=>a.id===r.id));if(w)ka=AIS.find(a=>a.id===w.id)}  // 沒被 KO 但輸了：向贏過你的對手復仇rb.hidden=true;REV=null;
     if(ka&&(ka.gh&&ka.gh.rec||AIL[ka.lv])){REV={name:ka.name,gh:ka.gh&&ka.gh.rec?ka.gh:null,lv:ka.lv};rb.textContent=`向 ${ka.name.replace(/^AI \d+・/,'AI・')} 復仇`;rb.hidden=false}}
   $('res').hidden=false;
 }
