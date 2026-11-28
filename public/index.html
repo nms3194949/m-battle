@@ -695,7 +695,7 @@ function fly(from,to,red,n){
 }
 function beam(n){const t=curTarget();fly(cv,t?cardCv(t.id):$('foes'),false,n)}
 /* 戰場事件：依種子排程，線上大家同一時間觸發 */
-const EVS={grav:{n:'重力暴走',d:'方塊落下速度暴增',c:'#ff5a6e'},irain:{n:'I 塊雨',d:'接下來 4 塊都是長條',c:'#3fd8ff'},x2:{n:'攻擊加倍',d:'送出的攻擊行數 ×2',c:'#ffd23f'},shield:{n:'鐵壁時間',d:'垃圾暫停上升，趁機抵銷',c:'#4ade80'}},EVD=10000;
+const EVS={grav:{n:'重力暴走',d:'方塊落下速度暴增',c:'#ff5a6e'},irain:{n:'I 塊雨',d:'接下來 4 塊都是長條',c:'#3fd8ff'},x2:{n:'攻擊加倍',d:'送出的攻擊行數 ×2',c:'#ffd23f'},shield:{n:'鐵壁時間',d:'垃圾暫停上升，趁機抵銷',c:'#4ade80'}},EVD=5000;
 function prng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function mkEvents(seed,total){const r=prng(seed),K=Object.keys(EVS),out=[];let t=22000+r()*10000,last='';while(t<total-14000){let k;do k=K[Math.floor(r()*K.length)];while(k===last);last=k;out.push({t,k});t+=EVD+14000+r()*12000}return out}
 const evOn=k=>!!(g&&g.ev&&g.ev.k===k&&g.running);
