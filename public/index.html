@@ -514,7 +514,7 @@ function lockPiece(){
   while(a>0&&g.incoming.length){const k=Math.min(a,g.incoming[0].n);a-=k;g.incoming[0].n-=k;if(!g.incoming[0].n)g.incoming.shift()}
   if(a>0){g.sent+=a;try{sendAtk(a)}catch(e){console.error(e)}}
   try{const pc=label.includes('全清'),b2b=label.startsWith('連續');let txt='',cls='';
-    if(ts){txt=mini?'T-SPIN\nmini':'T-SPIN'+(n?'\n'+['','SINGLE','DOUBLE','TRIPLE'][n]:'');cls='ts'}else if(n)txt=n>4?n+' LINES':['','SINGLE','DOUBLE','TRIPLE','QUAD'][n];if(boom.length)txt=(boom.length>=2?'BOMB×'+boom.length:'BOMB!')+(txt?'\n'+txt:'');
+    if(ts){txt=mini?'T-SPIN\nmini':'T-SPIN'+(n?'\n'+['','SINGLE','DOUBLE','TRIPLE'][n]:'');cls='ts'}else if(n)txt=n>4?n+' LINES':['','SINGLE','DOUBLE','TRIPLE','QUAD'][n];
     if(txt){showLabel($('clabel'),txt,cls,b2b);if(g.mode==='online')pres({lb:(b2b?'B2B|':'')+cls+'|'+txt,lq:++labSeq,cb:g.combo})}
     if(n&&g.combo>=1){showCombo($('combo'),g.combo);SND.combo(g.combo)}
     if(pc)pop('PERFECT\nCLEAR');
@@ -872,7 +872,7 @@ function aiCommit(a,b){
     let atk=[0,0,1,2,4][n4]+Math.max(0,n-4)+(boomN>=2?1:0);if(evOn('x2'))atk*=2;const hard=n>=4,b2b=hard&&a.b2b;if(b2b)atk+=1;a.b2b=hard;a.combo++;atk+=COMBO[Math.min(a.combo,COMBO.length-1)];a.lines+=n;
     while(atk>0&&a.incoming.length){const q=Math.min(atk,a.incoming[0].n);atk-=q;a.incoming[0].n-=q;if(!a.incoming[0].n)a.incoming.shift()}
     if(atk>0)aiSend(a,atk);
-    a.lb=(b2b?'B2B|':'')+'|'+(boomN?'BOMB!\n':'')+(n>4?n+' LINES':['','SINGLE','DOUBLE','TRIPLE','QUAD'][n]);a.lq++;a.cb=a.combo;
+    a.lb=(b2b?'B2B|':'')+'|'+(n>4?n+' LINES':['','SINGLE','DOUBLE','TRIPLE','QUAD'][n]);a.lq++;a.cb=a.combo;
   }else{a.combo=-1;a.board=b;if(b.slice(0,HID).some(r=>r.some(v=>v))){aiKO(a);return false}}
   a.board=b;
 }
