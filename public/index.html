@@ -803,7 +803,7 @@ function bHit(b,t,r,x,y){const m=SH[t][r];for(let i=0;i<m.length;i++)for(let j=0
 function aiEval(b){let holes=0,bump=0,agg=0,lines=0;const hs=[];for(let c=0;c<COLS;c++){let top=ROWS;for(let r=0;r<ROWS;r++)if(b[r][c]){top=r;break}hs.push(ROWS-top);for(let r=top;r<ROWS;r++)if(!b[r][c])holes++}
   for(const row of b)if(row.every(v=>v)&&!row.every(isG))lines++;for(let c=0;c<COLS-1;c++)bump+=Math.abs(hs[c]-hs[c+1]);agg=hs.reduce((a,v)=>a+v,0);
   return lines*7.6-holes*7.2-agg*.51-bump*.36}
-function aiKO(a){const killer=a.lastHit&&performance.now()-a.lastHit.t<20000?a.lastHit.id:'-';a.dl.push(killer);SND.ko();
+function aiKO(a){a.fall=null;const killer=a.lastHit&&performance.now()-a.lastHit.t<20000?a.lastHit.id:'-';a.dl.push(killer);SND.ko();
   if(g.elim){a.pl=aliveCount();a.out=true;a.incoming=[];return}
   a.board=emptyB();if(a.dig)for(let r=ROWS-DIGROWS;r<ROWS;r++)a.board[r]=gRow(a);a.incoming=[];a.combo=-1;a.b2b=false;a.resp=1000}
 function aiPick(a,alive){const c=alive.filter(id=>id!==a.id);a.target=c.length?c[rnd(c.length)]:null;a.rt=6000+rnd(6000)}
@@ -823,20 +823,25 @@ function aiStep(a,dt,alive){
   if(a.ghost){ /* 錄影對手（B）：照紀錄放，放不下就 KO；紀錄播完改由 AI 接手 */
     let k=0;while(a.ghost&&a.gi<a.ghost.length&&a.ghost[a.gi][0]<=a.clock&&k++<4){const[,pi,r,x]=a.ghost[a.gi++],t=NAMES[pi],B=a.board;
       if(bHit(B,t,r,x,0)){aiKO(a);return}
-      let y=0;while(!bHit(B,t,r,x,y+1))y++;const b=B.map(q=>q.slice()),m=SH[t][r];for(let i=0;i<m.length;i++)for(let j=0;j<m.length;j++)if(m[i][j]&&y+i>=0)b[y+i][x+j]=pi+1;
+      a.fall=null;let y=0;while(!bHit(B,t,r,x,y+1))y++;const b=B.map(q=>q.slice()),m=SH[t][r];for(let i=0;i<m.length;i++)for(let j=0;j<m.length;j++)if(m[i][j]&&y+i>=0)b[y+i][x+j]=pi+1;
       if(aiCommit(a,b)===false)return}
-    if(a.ghost&&a.gi>=a.ghost.length){a.ghost=null;a.next=600}
+    if(a.ghost&&a.gi<a.ghost.length){const[tt,pi,r,x]=a.ghost[a.gi],pt=a.gi?a.ghost[a.gi-1][0]:0,fd=Math.max(80,Math.min(300,(tt-pt)*.8)),st=tt-fd;a.fall=a.clock>=st?{t:NAMES[pi],r,x,e:a.clock-st,d:fd}:null}
+    if(a.ghost&&a.gi>=a.ghost.length){a.ghost=null;a.fall=null;a.next=600}
     return}
-  a.next-=dt*(evOn('grav')?1.6:1);if(a.next>0)return;a.next=a.cfg.ms*(.75+Math.random()*.5);
+  const gf=evOn('grav')?1.6:1;a.next-=dt*gf;
+  if(a.fall){a.fall.e+=dt*gf;if(a.fall.e<a.fall.d)return;const f=a.fall;a.fall=null;const B=a.board;   // 方塊落地：依目前盤面重新計算（途中可能被推高）
+    if(bHit(B,f.t,f.r,f.x,0)){aiKO(a);return}let y=0;while(!bHit(B,f.t,f.r,f.x,y+1))y++;const b=B.map(q=>q.slice()),m=SH[f.t][f.r];for(let i=0;i<m.length;i++)for(let j=0;j<m.length;j++)if(m[i][j]&&y+i>=0)b[y+i][f.x+j]=NAMES.indexOf(f.t)+1;
+    if(aiCommit(a,b)===false)return}
+  if(a.next>0)return;const tot=a.cfg.ms*(.75+Math.random()*.5),fd=Math.max(110,Math.min(420,tot*.5));a.next=Math.max(tot,fd+40);
   while(a.queue.length<7){const b=[...NAMES];for(let i=b.length-1;i>0;i--){const j=rnd(i+1);[b[i],b[j]]=[b[j],b[i]]}a.queue.push(...b)}
   const t=a.queue.shift(),B=a.board,sx=t==='O'?4:3;
   if(bHit(B,t,0,sx,0)){aiKO(a);return}
   const opts=[];
   for(let r=0;r<4;r++)for(let x=-2;x<COLS;x++){if(bHit(B,t,r,x,0))continue;let y=0;while(!bHit(B,t,r,x,y+1))y++;
-    const b=B.map(q=>q.slice()),m=SH[t][r],pc=[];for(let i=0;i<m.length;i++)for(let j=0;j<m.length;j++)if(m[i][j]&&y+i>=0){b[y+i][x+j]=NAMES.indexOf(t)+1;pc.push([x+j,y+i])}opts.push({b,sc:aiEval(b)+(BOMB?bombRows(b,pc).length*9:0)})}
+    const b=B.map(q=>q.slice()),m=SH[t][r],pc=[];for(let i=0;i<m.length;i++)for(let j=0;j<m.length;j++)if(m[i][j]&&y+i>=0){b[y+i][x+j]=NAMES.indexOf(t)+1;pc.push([x+j,y+i])}opts.push({b,r,x,sc:aiEval(b)+(BOMB?bombRows(b,pc).length*9:0)})}
   if(!opts.length){aiKO(a);return}
   opts.sort((p,q)=>q.sc-p.sc);const pick=Math.random()<a.cfg.err?opts[Math.min(opts.length-1,1+rnd(Math.min(6,opts.length)))]:opts[0];
-  aiCommit(a,pick.b);
+  a.fall={t,r:pick.r,x:pick.x,e:0,d:fd};
 }
 function aiCommit(a,b){
   const full=[];for(let r=0;r<ROWS;r++)if(b[r].every(v=>v)&&!b[r].every(isG))full.push(r);
@@ -850,7 +855,10 @@ function aiCommit(a,b){
   }else{a.combo=-1;a.board=b;if(b.slice(0,HID).some(r=>r.some(v=>v))){aiKO(a);return false}}
   a.board=b;
 }
-const aEnc=a=>a.board.slice(HID).map(r=>r.join('')).join('');
+const aEnc=a=>{const rows=a.board.slice(HID).map(r=>r.slice()),f=a.fall;   // 落下中的方塊也畫出來
+  if(f&&!a.out&&!bHit(a.board,f.t,f.r,f.x,0)){let yl=0;while(!bHit(a.board,f.t,f.r,f.x,yl+1))yl++;const y=Math.round(Math.min(1,f.e/f.d)*yl),m=SH[f.t][f.r],v=NAMES.indexOf(f.t)+1;
+    for(let i=0;i<m.length;i++)for(let j=0;j<m.length;j++)if(m[i][j]&&y+i>=HID)rows[y+i-HID][f.x+j]=v}
+  return rows.map(r=>r.join('')).join('')};
 const aHeight=a=>{for(let r=HID;r<ROWS;r++)if(a.board[r].some(v=>v))return ROWS-r;return 0};
 
 /* ---------- 結算 ---------- */
