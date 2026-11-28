@@ -274,6 +274,12 @@ body[data-ctl=buttons] .gz{display:none}body:not([data-ctl=buttons]) .pad,body:n
 .pfin{display:flex;gap:6px;margin:12px 0 4px}.pfin input{flex:1;min-width:0;font:700 15px ui-monospace,monospace;padding:8px;border:3px solid #16181d;border-radius:10px}
 .pfmsg{min-height:1.2em;font-size:13px;text-align:center;color:#a0262f;margin:4px 0 8px}
 .av{display:inline-grid;place-items:center;width:1.35em;height:1.35em;margin-right:.3em;border-radius:50%;background:var(--c);color:#fff;font:900 .78em/1 Rubik,sans-serif;border:2px solid #16181d;vertical-align:middle;position:relative;top:-.08em;-webkit-text-stroke:0;box-shadow:inset 0 -2px 0 rgba(0,0,0,.25)}
+.wheel{position:relative;width:74px;height:74px}
+.wdisc{width:100%;height:100%;border-radius:50%;border:3px solid #16181d;background:conic-gradient(#3fcf5a 0 var(--g),#e8364a var(--g) 360deg);transition:transform 2.1s cubic-bezier(.12,.75,.2,1);box-shadow:0 3px 0 #16181d;position:relative}
+.wl{position:absolute;left:50%;top:50%;font:900 11px/1 Rubik,sans-serif;color:#fff;-webkit-text-stroke:2.5px #16181d;paint-order:stroke fill;white-space:nowrap;transform:translate(-50%,-50%) rotate(var(--a)) translateY(-21px) rotate(calc(-1*var(--a)))}
+.wpin{position:absolute;left:50%;top:-9px;transform:translateX(-50%);width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-top:15px solid #fff;filter:drop-shadow(0 2px 0 #16181d);z-index:2}
+.wtx{font:900 16px Rubik,sans-serif;color:#16181d}
+.rrank .dl.roll{color:#ffd23f;animation:none}.rrank .dl.pop{animation:dlUp .5s ease-out both}
 </style>
 </head>
 <body>
@@ -794,21 +800,35 @@ function myStars(){return starsOf(myApm)}
 const RKN=['新手','菜鳥','新秀','先鋒','精英','達人','大師','宗師','不朽','半神'],RKC=['#8a90a6','#4caf50','#1fb5a8','#3d7bff','#9b5cff','#ff8a1f','#e8364a','#d4a20a','#3a3f52','#ff5fb3'],RTOP=RKN.length*3;
 function rkName(r){return r>=RTOP?'方塊之神':RKN[Math.floor(r/3)]+' '+['I','II','III'][r%3]}
 function rkHTML(r){return `<span class="rk${r>=RTOP?' top':''}" style="--rc:${RKC[Math.min(RKN.length-1,Math.floor(r/3))]}">${rkName(r)}</span>`}
-function pipsHTML(n,old){let gi=0,li=0;return '<span class="rs5">'+[0,1,2,3,4].map(i=>{let c=i<n?'on':'',d=0;if(old!=null){if(i>=old&&i<n){c='gain';d=.5+0.3*gi++}else if(i>=n&&i<old){c='lose';d=.5+0.25*li++}}return `<b class="${c}" style="--d:${d}s">★</b>`}).join('')+'</span>'}
+function pipsHTML(n,old,lead){lead=lead||0;let gi=0,li=0;return '<span class="rs5">'+[0,1,2,3,4].map(i=>{let c=i<n?'on':'',d=0;if(old!=null){if(i>=old&&i<n){c='gain';d=lead+.5+0.3*gi++}else if(i>=n&&i<old){c='lose';d=.5+0.25*li++}}return `<b class="${c}" style="--d:${d}s">★</b>`}).join('')+'</span>'}
 let RANK={r:0,s:2};try{const o=JSON.parse(lsGet('bb-rank-'+PLAT)||'null');if(o&&Number.isFinite(o.r)&&Number.isFinite(o.s))RANK={r:Math.max(0,Math.min(RTOP,o.r|0)),s:Math.max(0,Math.min(5,o.s|0))}}catch(_){}
 function showRank(){const e=$('mRank');if(e)e.innerHTML=rkHTML(RANK.r)+pipsHTML(RANK.s)}
-function rankAfter(sorted,mine){const box=$('resRank');box.hidden=true;box.innerHTML='';
+/* 段位加減星：低段贏 +2~3、高段贏 +1~2；輸了先轉「免扣轉盤」，轉中免扣 */
+const rkTier=r=>r<9?0:r<18?1:2;   // 0：新手～新秀　1：先鋒～達人　2：大師以上
+function rankAfter(sorted,mine){const box=$('resRank');box.hidden=true;box.innerHTML='';clearTimeout(rankAfter.t);
   if(!g.timed||!mine||sorted.length<2)return;if(g.mode==='solo'&&!AIS.length)return;
-  const N=sorted.length,p=mine.place,tie=sorted.filter(r=>r.place===1).length>1&&p===1;
-  let d=N===2?(tie?0:p===1?1:-1):(p===1&&!tie?2:p<=N/2?1:-1),note='';
+  const N=sorted.length,p=mine.place,tie=sorted.filter(r=>r.place===1).length>1&&p===1,tr=rkTier(RANK.r);
+  const win=N===2?(!tie&&p===1):(p===1&&!tie),half=N>2&&!win&&p<=N/2;
+  let d=tie&&N===2?0:win?(tr===0?2+rnd(2):1+rnd(2)):half?(tr===0?1+rnd(2):1):-1,note='',spin=null;
   const opp=sorted.filter(r=>!r.me),avg=opp.reduce((a,r)=>a+(r.sr||2),0)/Math.max(1,opp.length);
   if(d>0&&avg<myStars()-1){d=0;note='對手星級比你低太多，這場不加星（選高一點的對手再挑戰）'}
+  if(d<0){const pr=[.5,.35,.2][tr];spin={pr,free:Math.random()<pr};if(spin.free)d=0}
   const old={...RANK};RANK.s+=d;let up=false,dn=false;
-  if(RANK.s>=5){if(RANK.r<RTOP){RANK.r++;RANK.s=2;up=true}else RANK.s=5}
+  if(RANK.s>=5){if(RANK.r<RTOP){RANK.r++;RANK.s=Math.min(4,2+(RANK.s-5));up=true}else RANK.s=5}
   if(RANK.s<0){if(RANK.r>0){RANK.r--;RANK.s=2;dn=true}else RANK.s=0}
   lsSet('bb-rank-'+PLAT,JSON.stringify(RANK));showRank();savePf();
-  box.innerHTML=rkHTML(RANK.r)+pipsHTML(RANK.s,up||dn?null:old.s)+`<span class="dl ${d>0?'up':d<0?'dn':''}">${d>0?'+'+d+' 星':d<0?d+' 星':'±0'}</span>`+(up?`<span class="lvup">升段！${rkName(RANK.r)}</span>`:'')+(dn?`<span class="lvdn">降段… ${rkName(old.r)} → ${rkName(RANK.r)}</span>`:'')+(note?`<span class="note">${note}</span>`:'');
-  box.hidden=false;if(up){SND.event();setTimeout(()=>SND.win(),350)}else if(dn)SND.starDown(0);else{const ns=RANK.s-old.s;for(let i=0;i<Math.abs(ns);i++)setTimeout(()=>ns>0?SND.starUp(i):SND.starDown(i),ns>0?500+300*i:500+250*i)}}
+  const final=()=>{const lead=d>0?0.9:0;   // 加星時先擲骰動畫，星星晚一點彈出
+    box.innerHTML=rkHTML(up||dn?RANK.r:old.r)+pipsHTML(RANK.s,up||dn?null:old.s,lead)+`<span class="dl ${d>0||(spin&&spin.free)?'up':d<0?'dn':''}" id="rkDl">${d>0?'+'+d+' 星':d<0?d+' 星':spin&&spin.free?'免扣！':'±0'}</span>`+(up?`<span class="lvup">升段！${rkName(RANK.r)}</span>`:'')+(dn?`<span class="lvdn">降段… ${rkName(old.r)} → ${rkName(RANK.r)}</span>`:'')+(note?`<span class="note">${note}</span>`:'');
+    box.hidden=false;
+    if(d>0){const el=$('rkDl');el.classList.add('roll');let k=0;const iv=setInterval(()=>{el.textContent='+'+(1+(k++%3))+' 星';SND.move()},70);setTimeout(()=>{clearInterval(iv);el.textContent='+'+d+' 星';el.classList.remove('roll');el.classList.add('pop')},850)}
+    if(up){setTimeout(()=>{SND.event();setTimeout(()=>SND.win(),350)},d>0?900:0)}else if(dn)SND.starDown(0);else{const ns=RANK.s-old.s;for(let i=0;i<Math.abs(ns);i++)setTimeout(()=>ns>0?SND.starUp(i):SND.starDown(i),ns>0?500+lead*1000+300*i:500+250*i)}};
+  if(!spin){final();return}
+  // 免扣轉盤
+  const deg=spin.pr*360,land=spin.free?Math.random()*deg*.8+deg*.1:deg+Math.random()*(360-deg)*.8+(360-deg)*.1,rot=360*5+(360-land);
+  box.innerHTML=`<div class="wheel"><div class="wpin"></div><div class="wdisc" style="--g:${deg}deg"><span class="wl wf" style="--a:${deg/2}deg">免扣</span><span class="wl wd" style="--a:${deg+(360-deg)/2}deg">−1</span></div></div><span class="wtx">免扣轉盤…</span>`;
+  box.hidden=false;const disc=box.querySelector('.wdisc');requestAnimationFrame(()=>{disc.style.transform=`rotate(${rot}deg)`});
+  let tk=0;const tick=()=>{if(tk>22)return;SND.move();tk++;setTimeout(tick,40+tk*tk*1.6)};tick();
+  rankAfter.t=setTimeout(()=>{if(spin.free){SND.starUp(0);setTimeout(()=>SND.starUp(1),120)}final()},2300)}
 /* ---- 伺服器備份與引繼碼 ---- */
 let pfT=0;function savePf(){if(!SRV)return;clearTimeout(pfT);pfT=setTimeout(()=>{const data={};for(const pl of['m','pc']){const rk=lsGet('bb-rank-'+pl);if(pl!==PLAT&&!rk&&lsGet('bb-apm-'+pl)===null)continue;data[pl]={apm:+lsGet('bb-apm-'+pl)||0,best:+lsGet('bb-best-'+pl)||0,rank:rk?JSON.parse(rk):null}}
   fetch('/api/profile',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({uid:UID,name:nick(),tag:TAG,data})}).catch(()=>{})},800)}
