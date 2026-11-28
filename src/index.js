@@ -148,6 +148,7 @@ export class Archive extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS replays(id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT, name TEXT, tag TEXT, apm REAL, lines INTEGER, tier INTEGER, created INTEGER, ip TEXT, data TEXT)`);
     this.sql.exec(`CREATE INDEX IF NOT EXISTS rp_tier ON replays(tier, created)`);
     try { this.sql.exec(`ALTER TABLE replays ADD COLUMN plat TEXT DEFAULT ''`); } catch (_) {} // v0.8：手機 m／電腦 pc
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS profiles(uid TEXT PRIMARY KEY, name TEXT, tag TEXT, data TEXT, updated INTEGER)`); // 段位／星級備份（引繼碼）
     this.sql.exec(`CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT)`);
   }
 
@@ -254,6 +255,33 @@ export class Archive extends DurableObject {
       if (!star && rows.length < n) rows = rows.concat(this.sql.exec("SELECT id,name,tag,apm,plat,data FROM replays WHERE " + PF + "id NOT IN (" + (rows.map((r) => r.id).join(",") || "0") + ") ORDER BY RANDOM() LIMIT ?", n - rows.length).toArray());
       this.bump("ghost", rows.length);
       return json({ list: rows.map((r) => ({ id: r.id, name: r.name, tag: r.tag, apm: r.apm, plat: r.plat || "", rec: r.data })) });
+    }
+
+    // ---- 玩家資料備份（引繼碼）
+    if (p === "/api/profile") {
+      if (request.method === "POST") {
+        if (this.count("pf:" + ip) >= 600) return json({ ok: false, why: "rate" });
+        const b = await request.json().catch(() => null);
+        if (!b || !/^[0-9a-z]{12}$/.test(b.uid || "")) return json({ ok: false, why: "bad" }, 400);
+        this.bump("pf:" + ip);
+        const old = this.sql.exec("SELECT data FROM profiles WHERE uid=?", b.uid).toArray()[0];
+        const data = old ? JSON.parse(old.data || "{}") : {};
+        for (const pl of ["m", "pc"]) {
+          const x = b.data && b.data[pl];
+          if (!x || typeof x !== "object") continue;
+          const rk = x.rank && typeof x.rank === "object" ? { r: Math.max(0, Math.min(30, x.rank.r | 0)), s: Math.max(0, Math.min(5, x.rank.s | 0)) } : (data[pl] || {}).rank || null;
+          data[pl] = { apm: Math.max(0, Math.min(300, Number(x.apm) || 0)), best: Math.max(0, Math.min(5, x.best | 0)), rank: rk };
+        }
+        this.sql.exec("INSERT INTO profiles(uid,name,tag,data,updated) VALUES(?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET name=excluded.name, tag=excluded.tag, data=excluded.data, updated=excluded.updated",
+          b.uid, clean(b.name, 12) || "玩家", /^\d{4}$/.test(b.tag || "") ? b.tag : "", JSON.stringify(data), Date.now());
+        return json({ ok: true });
+      }
+      if (this.count("pfg:" + ip) >= 40) return json({ ok: false, why: "rate" }, 429);
+      this.bump("pfg:" + ip);
+      const code = (url.searchParams.get("code") || "").toLowerCase();
+      const r = /^[0-9a-z]{12}$/.test(code) && this.sql.exec("SELECT name,tag,data FROM profiles WHERE uid=?", code).toArray()[0];
+      if (!r) return json({ ok: false });
+      return json({ ok: true, name: r.name, tag: r.tag, data: JSON.parse(r.data || "{}") });
     }
 
     // ---- 管理後台
