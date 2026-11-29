@@ -973,6 +973,7 @@ const lvIdx=lv=>Math.max(0,['ai1','ai2','ai3','ai4'].indexOf(lv));
 function shortName(name){name=String(name||'');const m=name.match(/^(.*?)( (?:II|III|IV|V))?$/);const sh=N2S.get(m[1]);return sh?sh+(m[2]||''):name}
 /* 知名度：出現機率平均；同難度下知名模型稍強，最知名的 5 家以 BOSS 登場 */
 const FAME={'ChatGPT 6':3,'Claude 5.5':3,'Gemini 4':3,'Grok 4.7':3,'DeepSeek V4':3,'Copilot':2,'Llama 4':2,'Qwen 3':2,'Perplexity':2,'Cursor':2,'Kimi K2':2,'Mistral':2};
+const FAMEB=[{ms:.7,err:.4},{ms:.76,err:.45}];   // BOSS 在簡單／普通再加強（困難以上維持 FAMEK）
 const FAMEW=[1,1,1,1],FAMEK=[null,{ms:1,err:1},{ms:.93,err:.8},{ms:.87,err:.65}];   // 出現權重；速度、失誤倍率
 function aiNames(n){const pool=AINAMES.map(x=>x[0]),out=[];while(out.length<n&&pool.length){let tot=0;for(const k of pool)tot+=FAMEW[FAME[k]||1];let r=Math.random()*tot,i=0;for(;i<pool.length-1;i++){r-=FAMEW[FAME[pool[i]]||1];if(r<0)break}out.push(pool.splice(i,1)[0])}return out}
 function baseOf(name){name=String(name||'').replace(/ (?:II|III|IV|V)$/,'');return N2B.get(name)||null}
@@ -1050,7 +1051,7 @@ function tierName(base,li,noEvo){const ts=AITIERS[base]||[[base,base]],idx=li+(n
   const i=Math.min(idx,last),over=Math.max(0,idx-Math.max(last,li));return ts[i][0]+(over?' '+ROM[Math.min(4,over)]:'')}
 function evoApply(a,base,li){const st=evoSteps(base),eff=Math.min(3,li+st),extra=Math.max(0,li+st-3);a.base=base;a.li=li;if(base==='IE 11')a.next+=2200;   // IE：開局先載入一下
   if(st){a.cfg=platCfg({...AIL['ai'+(eff+1)]});if(extra)a.cfg={...a.cfg,ms:a.cfg.ms*Math.pow(.9,extra),err:a.cfg.err*Math.pow(.7,extra)};a.sr=Math.min(5,AISTAR['ai'+(eff+1)]+(extra?1:0))}
-  {const fk=FAMEK[FAME[base]||1];a.cfg={...a.cfg,ms:a.cfg.ms*fk.ms,err:a.cfg.err*fk.err};a.boss=FAME[base]===3}return a}   // 知名模型同難度稍強
+  {const fm=FAME[base]||1,fk=(fm===3&&eff<=1?FAMEB[eff]:FAMEK[fm]);a.cfg={...a.cfg,ms:a.cfg.ms*fk.ms,err:a.cfg.err*fk.err};a.boss=fm===3}return a}   // 知名模型同難度稍強
 function evoAfter(sorted,mine){if(g.mode!=='solo'||!g.timed||!mine)return'';const ev=aiEvo(),msg=[];
   for(const a of AIS){if(!a.base||a.ghost)continue;const r=sorted.find(x=>x.id===a.id);if(!r||r.place<=mine.place)continue;const t0=Math.floor((ev[a.base]||0)/5);ev[a.base]=(ev[a.base]||0)+1;const t1=Math.floor(ev[a.base]/5);
     if(t1>t0){lsSet('bb-aievo-'+PLAT,JSON.stringify(ev));msg.push(`${a.name} 被你打敗 ${ev[a.base]} 次，升級成 ${tierName(a.base,a.li||0)}！`)}}
