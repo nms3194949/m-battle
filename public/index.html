@@ -303,6 +303,11 @@ body[data-ctl=buttons] .gz{display:none}body:not([data-ctl=buttons]) .pad,body:n
 .rk.g9::before,.rk.g10::before{content:'✦';position:absolute;left:-.3em;bottom:-.35em;font-size:.5em;color:#fff;-webkit-text-stroke:0;text-shadow:0 0 6px #fff;animation:stTw 1.6s ease-in-out .8s infinite}
 .rk{position:relative}
 .evomsg{display:block;margin-top:6px;font:900 14px/1.4 Rubik,sans-serif;color:#7a2bd9;animation:ctaBounce 1s ease-in-out 3}
+.lv{display:inline-block;padding:1px 7px;border-radius:999px;border:2px solid #16181d;font:900 .82em/1.25 Rubik,sans-serif;color:#fff;-webkit-text-stroke:0;text-shadow:0 1px 0 rgba(0,0,0,.45);white-space:nowrap;vertical-align:middle;box-shadow:0 2px 0 #16181d}
+.lv.l1{background:#8f98a8}.lv.l2{background:#3fae5a}.lv.l3{background:#3d7bff;box-shadow:0 2px 0 #16181d,0 0 6px rgba(61,123,255,.7)}
+.lv.l4{background:linear-gradient(90deg,#ff8a1f,#ffcc33,#ff8a1f);background-size:200% 100%;animation:stShine 2s linear infinite;box-shadow:0 2px 0 #16181d,0 0 8px rgba(255,160,40,.85)}
+.lv.l5{background:linear-gradient(90deg,#ff4d6d,#ffb400,#4dff9a,#4dc9ff,#b46bff,#ff4d6d);background-size:300% 100%;animation:stRain 1.6s linear infinite;box-shadow:0 2px 0 #16181d,0 0 10px rgba(255,90,200,.8)}
+.fname .lv{display:block;width:max-content;margin:0 auto 3px;font-size:.85em}#myStar .lv{font-size:.75em}
 </style>
 </head>
 <body>
@@ -340,7 +345,7 @@ body[data-ctl=buttons] .gz{display:none}body:not([data-ctl=buttons]) .pad,body:n
             <div class="msel">
               <label><span>對手</span><select id="foe" aria-label="對手"><option value="ai1">AI・簡單</option><option value="ai2" selected>AI・普通</option><option value="ai3">AI・困難</option><option value="ai4">AI・地獄</option><option value="ghost" id="optGhost">真人紀錄</option><option value="cpu">練習模式</option><option value="none">無對手</option></select></label>
               <label><span>AI 人數</span><select id="ainum" aria-label="AI 人數"><option value="1">1 對 1</option><option value="2">2 AI・3 人戰</option><option value="3">3 AI・4 人戰</option><option value="4">4 AI・5 人戰</option><option value="5">5 AI・6 人戰</option></select></label>
-              <label id="lvlRow" hidden><span>對手星級</span><select id="lvl" aria-label="對手星級"></select></label>
+              <label id="lvlRow" hidden><span>對手等級</span><select id="lvl" aria-label="對手等級"></select></label>
             </div>
             <div class="mtog m4"><button data-tog="bomb">炸彈</button><button data-tog="ev">特殊事件</button><button data-tog="dig">挖掘</button><button data-tog="timed" id="togTimed">限時</button></div>
             <button class="start" id="bSolo">START</button>
@@ -401,7 +406,7 @@ body[data-ctl=buttons] .gz{display:none}body:not([data-ctl=buttons]) .pad,body:n
   <p class="keys">鍵盤：← → 移動・↓ 加速・空白鍵 落下・↑ / X 順轉・Z 逆轉・C / Shift 暫存</p>
   <div class="res" id="pf" hidden><div class="rcard pfc" role="dialog" aria-labelledby="pfT">
     <div class="ribbon"><h2 id="pfT">引繼碼</h2></div>
-    <p class="pft">換手機、換瀏覽器或清除資料時，輸入這組碼就能救回編號、星級和段位。<b>請自己保存，不要給別人。</b></p>
+    <p class="pft">換手機、換瀏覽器或清除資料時，輸入這組碼就能救回編號、等級和段位。<b>請自己保存，不要給別人。</b></p>
     <div class="pfcode" id="pfCode">—</div>
     <button class="mbtn" id="pfCopy">複製引繼碼</button>
     <div class="pfin"><input id="pfInput" placeholder="輸入引繼碼還原" autocapitalize="off" autocomplete="off" maxlength="20"><button class="mbtn" id="pfGo">還原</button></div>
@@ -849,7 +854,7 @@ function rankAfter(sorted,mine){const box=$('resRank');box.hidden=true;box.inner
   const win=N===2?(!tie&&p===1):(p===1&&!tie),half=N>2&&!win&&p<=N/2;
   let d=tie&&N===2?0:win?(tr===0?2+rnd(2):1+rnd(2)):half?(tr===0?1+rnd(2):1):-1,note='',spin=null;
   const opp=sorted.filter(r=>!r.me),avg=opp.reduce((a,r)=>a+(r.sr||2),0)/Math.max(1,opp.length);
-  if(d>0&&avg<myStars()-1){d=0;note='對手星級比你低太多，這場不加星（選高一點的對手再挑戰）'}
+  if(d>0&&avg<myStars()-1){d=0;note='對手等級比你低太多，這場不加星（選高一點的對手再挑戰）'}
   if(d<0){const pr=[.5,.35,.2][tr];spin={pr,free:Math.random()<pr};if(spin.free)d=0}
   const old={...RANK};RANK.s+=d;let up=false,dn=false;
   if(RANK.s>=5){if(RANK.r<RTOP){RANK.r++;RANK.s=Math.min(4,RANK.s-5);up=true}else RANK.s=5}
@@ -882,11 +887,13 @@ let pfT=0;function savePf(){if(!SRV)return;clearTimeout(pfT);pfT=setTimeout(()=>
   fetch('/api/profile',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({uid:UID,name:nick(),tag:TAG,data})}).catch(()=>{})},800)}
 const fmtCode=u=>u.toUpperCase().replace(/(.{4})(?=.)/g,'$1-');
 function bumpBest(n){if(n>BEST){BEST=n;lsSet('bb-best-'+PLAT,BEST);buildLvl();return true}return false}
-function buildLvl(){const sel=$('lvl'),fo=$('foe');if(!sel||!fo)return;const cur=sel.value||'0';sel.textContent='';const o0=new Option(`星級：自動（${myStars()}★）`,'0');sel.add(o0);
-  for(let n=1;n<=5;n++){const o=new Option(n<=BEST?'★'.repeat(n)+`　${n} 星`:`${n} 星　🔒 達到 ${n}★ 解鎖`,String(n));o.disabled=n>BEST;sel.add(o)}sel.value=+cur<=BEST?cur:'0';
-  for(const o of fo.options){const need=AISTAR[o.value];if(!need)continue;const base=AIL[o.value].name;o.disabled=need>BEST;o.textContent=need>BEST?`${base}　🔒 ${need}★`:base}
+function buildLvl(){const sel=$('lvl'),fo=$('foe');if(!sel||!fo)return;const cur=sel.value||'0';sel.textContent='';const o0=new Option(`對手等級：自動（Lv.${myStars()}）`,'0');sel.add(o0);
+  for(let n=1;n<=5;n++){const o=new Option(n<=BEST?`Lv.${n}`:`Lv.${n}　🔒 達到 Lv.${n} 解鎖`,String(n));o.disabled=n>BEST;sel.add(o)}sel.value=+cur<=BEST?cur:'0';
+  for(const o of fo.options){const need=AISTAR[o.value];if(!need)continue;const base=AIL[o.value].name;o.disabled=need>BEST;o.textContent=need>BEST?`${base}　🔒 Lv.${need}`:base}
   if(fo.selectedOptions[0]&&fo.selectedOptions[0].disabled){fo.value='ai2'}}
-function starHTML(n,c){n=Math.max(1,Math.min(5,n|0||1));return `<span class="star s${n}" title="${n} 星">${c?'':'<u>'+'★'.repeat(n)+'</u>'}<i>${c?'★':'★'.repeat(n)}</i>${c?'<b>'+n+'</b>':''}</span>`}
+function starHTML(n,c){return lvHTML(n)}
+function lvHTML(n){n=Math.max(1,Math.min(5,n|0||1));return `<span class="lv l${n}" title="等級 ${n}">Lv.${n}</span>`}
+function starHTML_old(n,c){n=Math.max(1,Math.min(5,n|0||1));return `<span class="star s${n}" title="${n} 星">${c?'':'<u>'+'★'.repeat(n)+'</u>'}<i>${c?'★':'★'.repeat(n)}</i>${c?'<b>'+n+'</b>':''}</span>`}
 function escH(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function showMyStar(){const e=$('myStar');if(e)e.innerHTML=starHTML(myStars(),1)}
 /* AI 對手隨機用大模型名稱命名（頭像為自製色塊＋字母，非官方標誌） */
@@ -1080,7 +1087,7 @@ function showResult(){
     if(mine&&ais.length){const lost=mine.place>1,pick=lost?ais.find(r=>r.place<mine.place)||ais[0]:ais[0],b=baseOf(pick.name),line=pickLine(b,pick.place<mine.place?'w':'l');
       if(line){q.innerHTML=avHTML(pick.name)+`<div class="rq"><b>${escH(pick.name)}</b>${escH(line)}</div>`;q.hidden=false}
       for(const r of ais)bubble(r.id,pickLine(baseOf(r.name),r.place<mine.place?'w':'l'),4000)}}catch(e){console.error(e)}
-  $('resSub').textContent=solo1?`被 KO ${g.dl.length} 次・分數 ${g.score}`:t;if(evoMsg){const u=document.createElement('span');u.className='evomsg';u.innerHTML=evoMsg;$('resSub').appendChild(u)}if(g.starUp){const u=document.createElement('span');u.className='starup';u.innerHTML='升星！ '+starHTML(g.starUp);$('resSub').appendChild(u);g.starUp=0}{const rb=$('resRev'),lost=!!mine&&mine.place>1,kid=lost&&(g.dl||[]).filter(x=>x&&x!=='-').pop();let ka=kid&&AIS.find(a=>a.id===kid);
+  $('resSub').textContent=solo1?`被 KO ${g.dl.length} 次・分數 ${g.score}`:t;if(evoMsg){const u=document.createElement('span');u.className='evomsg';u.innerHTML=evoMsg;$('resSub').appendChild(u)}if(g.starUp){const u=document.createElement('span');u.className='starup';u.innerHTML='實力提升！ '+lvHTML(g.starUp);$('resSub').appendChild(u);g.starUp=0}{const rb=$('resRev'),lost=!!mine&&mine.place>1,kid=lost&&(g.dl||[]).filter(x=>x&&x!=='-').pop();let ka=kid&&AIS.find(a=>a.id===kid);
     if(!ka&&mine&&mine.place>1){const w=sorted.find(r=>!r.me&&r.place<mine.place&&AIS.some(a=>a.id===r.id));if(w)ka=AIS.find(a=>a.id===w.id)}rb.hidden=true;REV=null;   // 沒被 KO 但輸了：向贏過你的對手復仇
     if(ka&&(ka.gh&&ka.gh.rec||AIL[ka.lv])){REV={name:ka.name,gh:ka.gh&&ka.gh.rec?ka.gh:null,lv:ka.lv,base:ka.base};rb.textContent=`向 ${ka.name} 復仇`;rb.hidden=false}}
   $('res').hidden=false;
