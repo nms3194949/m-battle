@@ -51,7 +51,7 @@ main{max-width:980px;margin:0 auto;padding:0 max(2vw,8px) 40px}
 .stats div{background:#1b1d22;border-radius:8px;padding:3px 4px;text-align:center;color:#9aa1ad;font-size:clamp(9px,2.4vw,12px);font-weight:800;line-height:1.15}
 .stats span{display:block;color:#fff;font:400 clamp(13px,3.6vw,18px)/1.1 "Lilita One",sans-serif}
 .well{position:relative;display:flex;gap:3px;background:#0e0f12;border:2px solid #0e0f12;border-radius:12px;padding:3px;box-shadow:inset 0 0 0 2px #4a4f5a}
-#cv{display:block;width:var(--cvw);min-width:150px;aspect-ratio:1/2;border-radius:6px}
+#cv{display:block;width:var(--cvw);min-width:128px;aspect-ratio:1/2;border-radius:6px}
 .meter{width:6px;background:#2a2d34;border-radius:4px;position:relative;overflow:hidden}
 .meter i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(#ffb02e,#ff3d3d);transition:height .15s}
 .meter.hit{animation:hit .35s}@keyframes hit{50%{box-shadow:0 0 12px 3px #ff4a3d}}
@@ -69,6 +69,7 @@ main{max-width:980px;margin:0 auto;padding:0 max(2vw,8px) 40px}
 .foe canvas{display:block;aspect-ratio:1/2;border-radius:5px}
 .foes.one canvas{width:var(--oppw)}
 .foes.multi canvas{width:calc((var(--oppw) - 16px)/2)}
+@media(max-width:819px){.foes.multi .foe{max-width:calc((var(--oppw) + 8px)/2)}.foes.multi .fname{max-width:none;width:calc(100% + 6px);overflow:visible;font-size:clamp(8px,2.3vw,11px);letter-spacing:-.02em;line-height:1.2;white-space:normal;overflow-wrap:normal;text-align:center}.foes.multi .fname .av{width:1.4em;height:1.4em}}   /* 手機一對多：名字不再把對手區撐寬，蓋到自己的「下一個」 */
 @media(min-width:820px){.foes.many{grid-template-columns:repeat(3,minmax(0,1fr))}.foes.many canvas{width:calc(var(--oppw)*.44)}}
 .foe.boss .fw{box-shadow:inset 0 0 0 2px #ff3b4e,0 0 12px rgba(255,40,60,.75);animation:bossGlow 1.1s ease-in-out infinite}
 @keyframes bossGlow{50%{box-shadow:inset 0 0 0 2px #ff3b4e,0 0 22px rgba(255,40,60,1)}}
