@@ -853,7 +853,7 @@ function rankAfter(sorted,mine){const box=$('resRank');box.hidden=true;box.inner
   if(d<0){const pr=[.5,.35,.2][tr];spin={pr,free:Math.random()<pr};if(spin.free)d=0}
   const old={...RANK};RANK.s+=d;let up=false,dn=false;
   if(RANK.s>=5){if(RANK.r<RTOP){RANK.r++;RANK.s=Math.min(4,RANK.s-5);up=true}else RANK.s=5}
-  if(RANK.s<0){if(RANK.r>0){RANK.r--;RANK.s=2;dn=true}else RANK.s=0}
+  if(RANK.s<0){if(RANK.r>0){RANK.r--;RANK.s=3;dn=true}else RANK.s=0}
   lsSet('bb-rank-'+PLAT,JSON.stringify(RANK));showRank();savePf();
   const dlHTML=()=>`<span class="dl ${d>0||(spin&&spin.free)?'up':d<0?'dn':''}" id="rkDl">${d>0?'+'+d+' 星':d<0?d+' 星':spin&&spin.free?'免扣！':'±0'}</span>`;
   const roll=()=>{const el=$('rkDl');if(!el||d<=0)return;el.classList.add('roll');let k=0;const iv=setInterval(()=>{el.textContent='+'+(1+(k++%3))+' 星';SND.move()},70);setTimeout(()=>{clearInterval(iv);el.textContent='+'+d+' 星';el.classList.remove('roll');el.classList.add('pop')},850)};
