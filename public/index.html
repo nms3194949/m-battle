@@ -310,6 +310,10 @@ body[data-ctl=buttons] .gz{display:none}body:not([data-ctl=buttons]) .pad,body:n
 .lv.l5{background:linear-gradient(90deg,#ff4d6d,#ffb400,#4dff9a,#4dc9ff,#b46bff,#ff4d6d);background-size:300% 100%;animation:stRain 1.6s linear infinite;box-shadow:0 2px 0 #16181d,0 0 10px rgba(255,90,200,.8)}
 .fname .lv{display:block;width:max-content;margin:0 auto 3px;font-size:.85em}#myStar .lv{font-size:.75em}
 .upd{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:300;padding:10px 18px;border-radius:999px;border:3px solid #16181d;background:#ffd23f;color:#16181d;font:900 15px Rubik,sans-serif;box-shadow:0 4px 0 #16181d;cursor:pointer;animation:ctaBounce 1.2s ease-in-out infinite}
+/* 電腦版：對手區跟自己的盤面一樣高、對手盤面放大 */
+@media(min-width:820px){main{max-width:1240px}.arena{align-items:stretch}.opp{justify-content:center}
+  .arena>.unit:not(.opp){align-self:flex-start}.foes.one canvas{width:calc(var(--cvw)*.86)}.foes.two canvas{width:calc(var(--cvw)*.74)}.foes.three canvas{width:calc(var(--cvw)*.6)}.foes.many:not(.three) canvas{width:calc(var(--cvw)*.37)}
+  .foes.two,.foes.three{gap:14px}.oppname,.fname{max-width:none}}
 </style>
 </head>
 <body>
@@ -708,7 +712,7 @@ function mkCard(id){const c=document.createElement('div');c.className='foe';c.in
 function cardCv(id){const c=cards.get(id);return c?c._cv:($('foes')||cv)}
 function drawFoes(){
   const box=$('foes');if(!box)return;const list=foes(),all=g.running||g.over?[meP(),...list]:list,n=list.length;
-  const cls='foes '+(n<=1?'one':'multi')+(n>=3?' many':'');if(box.className!==cls){box.className=cls;for(const c of cards.values())c._cv._key=null}
+  const cls='foes '+(n<=1?'one':'multi')+(n===2?' two':'')+(n===3?' three':'')+(n>=3?' many':'');if(box.className!==cls){box.className=cls;for(const c of cards.values())c._cv._key=null}
   const tgt=g.running&&!g.out?curTarget(list):null;
   if(!n){let e=cards.get('_empty');if(!e){clearCards();e=mkCard('_empty');cards.set('_empty',e);box.appendChild(e)}
     const t=M?'等待對手進房…':'單人練習中',oe=e.querySelector('.oppempty');if(oe.textContent!==t)oe.textContent=t;oe.hidden=false;e.querySelector('.kob').hidden=true;{const fn=e.querySelector('.fname');fn.dataset.k='';fn.textContent='—'}
