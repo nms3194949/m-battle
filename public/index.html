@@ -273,7 +273,14 @@ body[data-ctl=buttons] .gz{display:none}body:not([data-ctl=buttons]) .pad,body:n
 .pfcode{font:900 22px/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;background:#fff;border:3px solid #16181d;border-radius:10px;padding:12px 8px;text-align:center;margin-bottom:8px;user-select:all}
 .pfin{display:flex;gap:6px;margin:12px 0 4px}.pfin input{flex:1;min-width:0;font:700 15px ui-monospace,monospace;padding:8px;border:3px solid #16181d;border-radius:10px}
 .pfmsg{min-height:1.2em;font-size:13px;text-align:center;color:#a0262f;margin:4px 0 8px}
-.av{display:inline-grid;place-items:center;width:1.35em;height:1.35em;margin-right:.3em;border-radius:50%;background:var(--c);color:#fff;font:900 .78em/1 Rubik,sans-serif;border:2px solid #16181d;vertical-align:middle;position:relative;top:-.08em;-webkit-text-stroke:0;box-shadow:inset 0 -2px 0 rgba(0,0,0,.25)}
+.av{display:inline-block;width:1.7em;height:1.7em;margin-right:.3em;vertical-align:middle;position:relative;top:-.06em;flex:none}.av svg{width:100%;height:100%;display:block}
+.foe{position:relative}.bub{position:absolute;left:50%;top:6%;transform:translate(-50%,-8px) scale(.6);opacity:0;z-index:9;max-width:150%;width:max-content;padding:6px 10px;background:#fff;color:#16181d;border:2.5px solid #16181d;border-radius:12px;font:900 12px/1.35 Rubik,sans-serif;text-align:center;box-shadow:0 3px 0 #16181d;pointer-events:none;transition:transform .25s cubic-bezier(.2,1.6,.4,1),opacity .2s}
+.bub::after{content:'';position:absolute;left:50%;bottom:-9px;margin-left:-7px;border:7px solid transparent;border-top-color:#16181d;border-bottom:0}
+.bub.on{opacity:1;transform:translate(-50%,0) scale(1)}.foes.many .bub{font-size:10px;padding:4px 6px;left:-2px;right:-2px;width:auto;max-width:none;transform:translateY(-8px) scale(.6)}.foes.many .bub.on{transform:none}
+.rquote{display:flex;align-items:center;gap:8px;justify-content:center;margin:2px auto 8px;max-width:92%}.rquote .av{width:44px;height:44px;margin:0;top:0}
+.rquote .rq{position:relative;background:#fff;border:2.5px solid #16181d;border-radius:12px;padding:6px 12px;font:900 14px/1.4 Rubik,sans-serif;color:#16181d;box-shadow:0 3px 0 #16181d;text-align:left}
+.rquote .rq::before{content:'';position:absolute;left:-9px;top:50%;margin-top:-7px;border:7px solid transparent;border-right-color:#16181d;border-left:0}
+.rquote .rq b{display:block;font-size:11px;color:#6b5b2a}
 .wheel{position:relative;width:74px;height:74px}
 .wdisc{width:100%;height:100%;border-radius:50%;border:3px solid #16181d;background:conic-gradient(#3fcf5a 0 var(--g),#e8364a var(--g) 360deg);transition:transform 2.1s cubic-bezier(.12,.75,.2,1);box-shadow:0 3px 0 #16181d;position:relative}
 .wl{position:absolute;left:50%;top:50%;font:900 11px/1 Rubik,sans-serif;color:#fff;-webkit-text-stroke:2.5px #16181d;paint-order:stroke fill;white-space:nowrap;transform:translate(-50%,-50%) rotate(var(--a)) translateY(-21px) rotate(calc(-1*var(--a)))}
@@ -402,6 +409,7 @@ body[data-ctl=buttons] .gz{display:none}body:not([data-ctl=buttons]) .pad,body:n
   <div class="res" id="res" hidden><div class="rcard" role="dialog" aria-labelledby="resT">
     <div class="ribbon"><h2 id="resT">RESULTS</h2></div>
     <div class="rsub" id="resSub"></div>
+    <div class="rquote" id="resQuote" hidden></div>
     <div class="rrank" id="resRank" hidden></div>
     <table class="rtab"><thead><tr><th>名次</th><th>名字</th><th>KO</th><th>消行</th><th>高度</th></tr></thead><tbody id="resBody"></tbody></table>
     <p class="rnote">排名規則：KO 多者勝 → 同 KO 比消行多 → 再同比高度低</p>
@@ -756,7 +764,7 @@ function startGame(mode,opt){
   g.elim=(1+(mode==='solo'?AIS.length:Math.max(1,(opt.humans||2)-1)+(opt.ais||[]).length))>2;
   g.timed=!!opt.timed;g.dig=!!opt.dig;evClear();g.evs=opt.ev&&g.timed?mkEvents(opt.seed||rnd(1e9),g.timeLeft):null;fill();if(g.dig)fillDig();let n=3;
   overlay(String(n),mode==='online'?(g.elim?'混戰開始・被 KO 就出局':'對戰開始・2 分鐘比 KO 數'):(AIS.length>1?`${AIS.length+1} 人混戰・被 KO 就出局`:g.timed?'限時 2 分鐘':'練習開始'));ac();SND.count(false);
-  cdTimer=setInterval(()=>{n--;if(n>0){overlay(String(n),'');SND.count(false)}else{clearInterval(cdTimer);overlay(null);SND.count(true);g.running=true;next();if(musOn)musStart();if(mode==='online')pres({st:'play',b:enc(),dl:[],out:false,pl:0,s:0,l:0,h:0})}},700);
+  cdTimer=setInterval(()=>{n--;if(n>0){overlay(String(n),'');SND.count(false)}else{clearInterval(cdTimer);overlay(null);SND.count(true);g.running=true;next();try{aiTalkStart()}catch(e){repErr(e,'talk')}if(musOn)musStart();if(mode==='online')pres({st:'play',b:enc(),dl:[],out:false,pl:0,s:0,l:0,h:0})}},700);
 }
 const soloOpt=()=>({timed:$('timed').checked,dig:$('dig').checked,bomb:$('bomb').checked,ev:$('ev').checked,foe:$('foe').value,ainum:+$('ainum').value,star:Math.min(BEST,+$('lvl').value||0)});
 const ordinal=n=>n+(n===1?'ST':n===2?'ND':n===3?'RD':'TH');
@@ -887,7 +895,60 @@ const AINAMES=[   // 知名大模型（文字＋影片生成），名稱用英�
 const AIMAP=new Map(AINAMES.map(x=>[x[0],x])),ROM=['','II','III','IV','V'];
 function aiNames(n){const a=AINAMES.map(x=>x[0]);for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,n)}
 function baseOf(name){name=String(name||'');for(const k of AIMAP.keys())if(name===k||name.startsWith(k+' '))return k;return null}
-function avHTML(name){const m=AIMAP.get(baseOf(name));return m?`<span class="av" style="--c:${m[1]}">${m[2]}</span>`:''}
+// 原創 Q 版吉祥物（依名稱字意設計，非官方標誌）。viewBox 0 0 40 40
+const AVSVG=(()=>{const O='stroke="#16181d" stroke-width="1.6"',E2=(x1,x2,y,r=1.7)=>`<circle cx="${x1}" cy="${y}" r="${r}" fill="#16181d"/><circle cx="${x2}" cy="${y}" r="${r}" fill="#16181d"/>`,M=(x,y,w=3)=>`<path d="M${x-w},${y} Q${x},${y+3} ${x+w},${y}" fill="none" stroke="#16181d" stroke-width="1.3" stroke-linecap="round"/>`,B=(c)=>`<circle cx="20" cy="20" r="19" fill="${c}" ${O}/>`;
+return {
+'ChatGPT 6':B('#dff5ec')+`<path d="M8,18 Q8,9 20,9 Q32,9 32,18 Q32,27 21,27 L14,32 L15,26 Q8,25 8,18Z" fill="#3fbf8f" ${O}/>`+E2(15,25,17,2)+M(20,21),
+'Claude 5.5':B('#fdeee6')+`<path d="M9,25 Q5,25 6,20 Q7,15 12,16 Q13,9 20,10 Q27,9 28,16 Q34,15 34,21 Q34,26 29,26 Z" fill="#f4a27c" ${O}/>`+E2(16,24,19)+M(20,22.5),
+'Gemini 4':B('#e2eaff')+`<path d="M13,11 l2.4,5.3 5.6,.6 -4.2,3.8 1.2,5.6 -5,-2.9 -5,2.9 1.2,-5.6 -4.2,-3.8 5.6,-.6Z" fill="#5b86ff" ${O}/><path d="M27,14 l2.1,4.6 5,.5 -3.7,3.3 1,4.9 -4.4,-2.5 -4.4,2.5 1,-4.9 -3.7,-3.3 5,-.5Z" fill="#a98bff" ${O}/>`+E2(11.5,14.5,19,1.2)+E2(25.6,28.4,21,1.1),
+'Grok 4.7':B('#e9e9ee')+`<path d="M8,30 Q6,14 12,10 L14,13 Q20,10 26,13 L28,10 Q34,14 32,30 Q20,35 8,30Z" fill="#5a5f6e" ${O}/><circle cx="15" cy="20" r="5" fill="#fff" ${O}/><circle cx="25" cy="20" r="5" fill="#fff" ${O}/>`+E2(15.6,25.6,20,2.3)+`<path d="M18.5,24 L20,27 L21.5,24Z" fill="#ffb020" stroke="#16181d" stroke-width="1"/>`,
+'DeepSeek V4':B('#dde6ff')+`<circle cx="20" cy="20" r="11" fill="#c9ccd6" ${O}/><circle cx="20" cy="20" r="7" fill="#9fd6ff" ${O}/><circle cx="9" cy="20" r="2" fill="#e0b040" ${O}/><circle cx="31" cy="20" r="2" fill="#e0b040" ${O}/><circle cx="20" cy="9" r="2" fill="#e0b040" ${O}/>`+E2(17.5,22.5,19.5,1.5)+M(20,22,2)+`<circle cx="32" cy="9" r="1.6" fill="none" stroke="#fff" stroke-width="1.2"/><circle cx="35" cy="5.5" r="1" fill="none" stroke="#fff" stroke-width="1"/>`,
+'Qwen 3':B('#ece8ff')+`<path d="M13,15 Q13,8 20,8 Q27,8 27,14 Q27,18 22,20 L22,24 L18,24 L18,18 Q23,17 23,14 Q23,12 20,12 Q17,12 17,15Z" fill="#8a7cff" ${O}/><circle cx="20" cy="29" r="2.6" fill="#8a7cff" ${O}/>`+E2(18.2,21.8,14.5,1)+``,
+'Llama 4':B('#e6f2ff')+`<ellipse cx="13" cy="10" rx="2.6" ry="5" fill="#fff6e8" ${O}/><ellipse cx="27" cy="10" rx="2.6" ry="5" fill="#fff6e8" ${O}/><ellipse cx="20" cy="22" rx="11" ry="10" fill="#fff6e8" ${O}/><ellipse cx="20" cy="26" rx="4.5" ry="3" fill="#ffd9c7"/>`+E2(16,24,20)+M(20,26,1.6)+`<path d="M14,13 Q20,10 26,13" fill="none" stroke="#e8d6b8" stroke-width="2"/>`,
+'Mistral':B('#fff0e0')+`<path d="M8,22 Q7,10 19,9 Q31,8 32,20 Q33,31 20,31 Q10,31 8,22Z" fill="#ffb066" ${O}/><path d="M3,14 Q7,12 10,14 M31,11 Q35,9 38,12 M32,28 Q35,30 38,27" fill="none" stroke="#ff7a00" stroke-width="1.8" stroke-linecap="round"/>`+E2(15.5,24.5,19)+M(20,24),
+'Copilot':B('#e3f4ff')+`<circle cx="20" cy="22" r="10" fill="#ffe0c2" ${O}/><path d="M9,19 Q9,8 20,8 Q31,8 31,19Z" fill="#7a5230" ${O}/><rect x="11" y="15" width="8" height="6" rx="3" fill="#9ad8ff" ${O}/><rect x="21" y="15" width="8" height="6" rx="3" fill="#9ad8ff" ${O}/>`+E2(16,24,25,1.3)+M(20,28,2),
+'Kimi K2':B('#eceef3')+`<path d="M8,22 Q8,11 20,11 Q32,11 32,22 Q32,31 20,31 Q8,31 8,22Z" fill="#b8bfcc" ${O}/><ellipse cx="7" cy="20" rx="4" ry="6" fill="#d6dbe5" ${O}/><ellipse cx="33" cy="20" rx="4" ry="6" fill="#d6dbe5" ${O}/><path d="M20,24 Q20,32 24,33" fill="none" stroke="#16181d" stroke-width="1.6"/>`+E2(15.5,24.5,20),
+'GLM 5':B('#e3e9ff')+`<line x1="20" y1="10" x2="20" y2="5" stroke="#16181d" stroke-width="1.6"/><circle cx="20" cy="4.5" r="2" fill="#ff5a6e" ${O}/><rect x="9" y="10" width="22" height="19" rx="6" fill="#6b8cff" ${O}/><rect x="12" y="14" width="16" height="9" rx="4" fill="#dfe8ff" ${O}/>`+E2(16.5,23.5,18.5,1.6)+`<rect x="16" y="25" width="8" height="2" rx="1" fill="#16181d"/>`,
+'ERNIE 5':B('#e6eeff')+`<path d="M16,7 L24,7 L24,22 Q24,26 20,26 Q16,26 16,22Z" fill="#c98a4b" ${O}/><path d="M16,26 Q14,31 20,35 Q26,31 24,26Z" fill="#2b2f3a" ${O}/>`+E2(18,22,15,1.4)+M(20,18.5,1.6)+`<path d="M28,30 Q31,28 34,30" fill="none" stroke="#2b2f3a" stroke-width="2" stroke-linecap="round"/>`,
+'Doubao':B('#fff3d6')+`<path d="M8,24 Q8,11 20,11 Q32,11 32,24 Q32,30 20,30 Q8,30 8,24Z" fill="#fffaf0" ${O}/><path d="M17,11 Q20,7 23,11" fill="none" stroke="#16181d" stroke-width="1.6"/><ellipse cx="20" cy="17" rx="4" ry="2.4" fill="#9a4b2a"/>`+E2(15.5,24.5,22)+M(20,25,1.8)+`<circle cx="12" cy="25" r="1.8" fill="#ffb3b3"/><circle cx="28" cy="25" r="1.8" fill="#ffb3b3"/>`,
+'MiniMax':B('#ffe6e6')+`<path d="M13,31 Q5,31 6,24 Q7,14 15,14 Q23,14 24,24 Q25,31 13,31Z" fill="#ff6b6b" ${O}/><path d="M28,31 Q24,31 24.5,27 Q25,22 29,22 Q33,22 33.5,27 Q34,31 28,31Z" fill="#ffa3a3" ${O}/>`+E2(11.5,18.5,22)+M(15,26,2)+E2(27.5,30.5,26.5,1),
+'Veo 3.1':B('#e2f6e7')+`<rect x="7" y="14" width="19" height="14" rx="4" fill="#4cc072" ${O}/><path d="M26,18 L33,14 L33,28 L26,24Z" fill="#2f9c55" ${O}/><circle cx="12" cy="11" r="3.2" fill="#2f9c55" ${O}/><circle cx="20" cy="11" r="3.2" fill="#2f9c55" ${O}/>`+E2(13,20,20)+M(16.5,23.5,2),
+'Kling 3':B('#dff7f3')+`<path d="M10,27 Q11,12 20,11 Q29,12 30,27Z" fill="#2cc4ad" ${O}/><rect x="8" y="26" width="24" height="3" rx="1.5" fill="#2cc4ad" ${O}/><circle cx="20" cy="31" r="2.4" fill="#ffd23f" ${O}/><circle cx="20" cy="9.5" r="1.8" fill="#2cc4ad" ${O}/>`+E2(16.5,23.5,19)+M(20,22.5,1.8)+`<path d="M4,15 L7,16 M33,16 L36,15" stroke="#16181d" stroke-width="1.4" stroke-linecap="round"/>`,
+'Seedance 2':B('#ffe6f0')+`<ellipse cx="20" cy="23" rx="8" ry="9" fill="#c98a4b" ${O}/><path d="M20,14 Q18,7 11,6 Q15,12 20,14 Q22,7 29,7 Q25,12 20,14" fill="#4ade80" ${O}/><path d="M12,22 L6,18 M28,22 L34,26" stroke="#16181d" stroke-width="1.8" stroke-linecap="round"/>`+E2(17,23,22,1.4)+M(20,26,1.8),
+'Runway 4.5':B('#ececec')+`<rect x="8" y="16" width="24" height="15" rx="3" fill="#2b2b2b" ${O}/><path d="M8,16 L9,10 L32,13 L31,17Z" fill="#fff" ${O}/><path d="M13,10.6 L12,16.4 M19,11.4 L18,17 M25,12.2 L24,17.6" stroke="#16181d" stroke-width="2"/>`+`<circle cx="15.5" cy="23" r="1.8" fill="#fff"/><circle cx="24.5" cy="23" r="1.8" fill="#fff"/><path d="M17,27 Q20,29.5 23,27" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/>`,
+'Hailuo 2.3':B('#dff6f6')+`<path d="M9,27 Q5,16 15,9 Q26,6 30,15 Q33,25 23,30 Q15,33 9,27Z" fill="#ffc9a8" ${O}/><path d="M15,9 Q19,17 14,24 M23,8 Q25,17 20,25 M29,13 Q28,21 25,28" fill="none" stroke="#e08a5a" stroke-width="1.3"/>`+E2(16,23,22,1.6)+M(19.5,26,1.8),
+'Luma Ray 3':B('#f1ebff')+`<path d="M11,20 Q10,8 20,8 Q30,8 29,20 Q28,24 25,26 L15,26 Q12,24 11,20Z" fill="#fff3a8" ${O}/><rect x="15" y="26" width="10" height="5" rx="1.5" fill="#9aa1b0" ${O}/><path d="M5,9 L8,11 M35,9 L32,11 M3,20 L6,20 M37,20 L34,20" stroke="#8b6bff" stroke-width="1.8" stroke-linecap="round"/>`+E2(16.5,23.5,17)+M(20,20.5,1.8),
+'Pika':B('#fff1dc')+`<path d="M22,4 L10,22 L18,22 L15,36 L30,16 L21,16Z" fill="#ffa62b" ${O}/>`+E2(17.5,22.5,18,1.4)+M(20,21,1.6),
+}})();
+function avHTML(name){const b=baseOf(name);return b&&AVSVG[b]?`<span class="av"><svg viewBox="0 0 40 40" aria-hidden="true">${AVSVG[b]}</svg></span>`:''}
+/* AI 台詞：s 開場、w 贏了嗆人、l 輸了找藉口（幽默為主，不貶低任何產品） */
+const AITALK={
+'ChatGPT 6':{s:['很高興為你服務！今天想怎麼輸？','我已經幫你規劃好這局的失敗路線了','有什麼我可以幫忙的嗎？比如幫你 KO？'],w:['需要我幫你整理這局的失誤清單嗎？','希望這次的示範對你有幫助！','如果還有任何問題，歡迎再來挑戰'],l:['抱歉，我只是一個語言模型，無法玩方塊','這可能違反了我的使用政策…','你說得對，我剛才的回答有誤']},
+'Claude 5.5':{s:['讓我們好好思考這局怎麼下','我會盡量下得溫和一點','我已經想了很多步了'],w:['我盡量很溫和了，真的','謝謝你陪我練習，你進步很多','這局的重點是過程，不是勝負…但我贏了'],l:['我需要重新思考一下這個策略','你說得很有道理，我承認我錯了','這是個很好的學習機會（對我而言）']},
+'Gemini 4':{s:['我有多模態視角，你的每一步都看得到','雙子座出擊！兩倍的方塊兩倍的痛','讓我搜尋一下怎麼贏你…找到了'],w:['我搜尋過了，你的勝率是 0%','看吧，我可是能同時看圖、看字、看你輸','這就是雙子座的實力'],l:['抱歉，我只是一個語言模型，沒辦法協助處理方塊','我還在學習中，這個功能目前無法使用','這個請求我無法完成，請換個方式再試一次']},
+'Grok 4.7':{s:['準備好被吐槽了嗎？','我開啟了毒舌模式，小心點','老實說，你看起來不太會玩'],w:['太簡單了吧，下一個','我連認真模式都沒開','你這個疊法，連 bug 都看不下去'],l:['這局不算，我在測試幽默模式','我是故意讓你的，懂嗎','好吧，你今天運氣不錯']},
+'DeepSeek V4':{s:['用十分之一的成本打敗你','深度思考中……結論：你會輸','開源、便宜、又會贏'],w:['算力省下來，勝利拿走','這局的成本只有你的零頭','深度計算完畢，一如預期'],l:['伺服器繁忙，請稍後再試','服務暫時不可用，請稍後重試','深度思考過頭了…']},
+'Qwen 3':{s:['千問千答，這局我也答得出來','你問我怎麼贏？我早就知道答案','準備接受我的千道考題'],w:['這題太簡單了，下一題','問題解決，答案是：你輸了','又答對一題'],l:['這題…我再想想','我需要更多上下文才能回答','這個問題超出我的知識範圍']},
+'Llama 4':{s:['我是開源的，你可以看我怎麼贏你','羊駝出場，咩～','社群的力量與我同在'],w:['開源的勝利，大家都能學','咩～輕鬆搞定','歡迎 fork 我的戰術'],l:['沒關係，社群會幫我修好的','咩…被吐口水了','下一個版本會更強的']},
+'Mistral':{s:['Bonjour～準備被風吹走了嗎？','來自地中海的強風','優雅地贏，才是法式風格'],w:['C’est magnifique！','風向一直都在我這邊','優雅，太優雅了'],l:['C’est la vie…','今天風向不對','Oh là là…']},
+'Copilot':{s:['要我幫你自動完成這局嗎？','副駕駛就位，但我自己開也行','我已經預測好你的下一步了'],w:['自動完成：你輸了','需要我幫你寫個檢討報告嗎？','建議已套用：勝利'],l:['看來你不需要副駕駛','這個建議…請忽略','我只是副駕駛，主駕駛是你']},
+'Kimi K2':{s:['你剛剛每一步我都記住了','超長記憶，絕不遺忘','我讀過你所有的對戰紀錄'],w:['我記得你每次都在這裡失誤','長記憶的勝利','這局我會永遠記得'],l:['上下文太長，我忘了要贏','記憶體不足…','剛才發生什麼事？我不記得了']},
+'GLM 5':{s:['邏輯推演完畢：你會輸','推理鏈已建立','一步一步來，我很有耐心'],w:['推理正確，結論成立','邏輯就是力量','證明完畢'],l:['推理鏈斷了…','假設錯誤，需要重新推導','這個結論…不成立']},
+'ERNIE 5':{s:['一言既出，你就輸了','文思泉湧，方塊也是','準備好被一句話打敗'],w:['一言以蔽之：贏了','文武雙全','這就是文心的實力'],l:['這局…一言難盡','墨水用完了','文思枯竭…']},
+'Doubao':{s:['豆包來囉～請多指教','軟軟的，但是很能打喔','今天也要元氣滿滿'],w:['豆包贏啦～要不要再來一局','嘿嘿，被豆包打敗了吧','豆包的力量！'],l:['豆包被蒸熟了…','嗚嗚，要被吃掉了','豆包需要充電…']},
+'MiniMax':{s:['最小成本，最大傷害','小小的我，大大的攻擊','Mini 的身體，Max 的實力'],w:['Max 傷害達成','別小看 Mini','小兵立大功'],l:['Max 失敗了，只剩 Mini','縮小了…','這局只發揮 Mini 實力']},
+'Veo 3.1':{s:['這局我已經預先生成好結局了','開拍！主角是我','4K 畫質看你輸'],w:['完美的結局，一鏡到底','這段可以剪進精華','收工！'],l:['畫面渲染失敗…','這段素材不能用','重新生成中…']},
+'Kling 3':{s:['叮！你的失敗影片即將生成','叮叮叮，準備好了嗎','我生成過比這更難的畫面'],w:['叮！影片生成完畢：你輸了','叮～勝利到貨','這段影片我會好好保存'],l:['影片生成中…請耐心排隊','前方還有 9999 人排隊','叮…叮不出來了']},
+'Seedance 2':{s:['跟上我的節奏！','準備好一起跳舞了嗎','一二三四，方塊落地'],w:['完美的舞步！','你跟不上我的節奏','謝幕！'],l:['舞步亂了…','踩到自己的腳了','音樂停了…']},
+'Runway 4.5':{s:['Action！','燈光、攝影、開始','這場戲我是主角'],w:['Cut！完美收工','這一條就過了','殺青！'],l:['Cut！這段重拍','NG…再來一次','導演，我需要休息一下']},
+'Hailuo 2.3':{s:['海螺吹響了，準備投降吧','大浪來襲','我從海底來的'],w:['被海浪捲走了吧','潮水總是會贏','嗚～海螺號角響起'],l:['被浪捲走了…','擱淺了…','海螺裡只剩回音']},
+'Luma Ray 3':{s:['你的盤面在我眼裡一清二楚','光線追蹤啟動','讓我照亮你的失誤'],w:['光速取勝','你的失誤被我看得一清二楚','閃耀全場'],l:['燈…熄了…','光線不足…','需要換燈泡了']},
+'Pika':{s:['閃一下就贏了！','電力全開！','準備被電到了嗎'],w:['閃電般的勝利！','電得你麻麻的吧','充電完成，勝利入袋'],l:['沒電了…','短路了…','需要充電一下…']},
+};
+const pickLine=(b,k)=>{const L=AITALK[b]&&AITALK[b][k];return L?L[rnd(L.length)]:''};
+/* 對手卡片冒出對話氣泡 */
+function bubble(id,txt,ms){const c=cards.get(id);if(!c||!txt)return;let e=c.querySelector('.bub');if(!e){e=document.createElement('div');e.className='bub';c.appendChild(e)}e.textContent=txt;e.classList.remove('on');void e.offsetWidth;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),ms||3200)}
+function aiTalkStart(){const fs=foes().filter(f=>baseOf(f.name));fs.forEach((f,i)=>setTimeout(()=>{if(g.running)bubble(f.id,pickLine(baseOf(f.name),'s'),3000)},300+i*450))}
 /* 版本進化：同一個 AI 被你打敗 5 次就升一版（名稱加羅馬數字，最多 V），變得更快更準 */
 function aiEvo(){try{return JSON.parse(lsGet('bb-aievo-'+PLAT)||'{}')}catch(_){return{}}}
 function evoTier(base){const n=(aiEvo()[base]||0);return Math.min(4,Math.floor(n/5))}
@@ -980,6 +1041,10 @@ function showResult(){
     [same?'同':'第'+r.place,r.name+(r.out?'・出局':''),r.ko,r.lines,r.h].forEach((v,j)=>{const td=document.createElement('td');if(j===1)td.innerHTML=(r.sr?starHTML(r.sr):'')+avHTML(r.name)+escH(v);else td.textContent=v;tr.appendChild(td)});tb.appendChild(tr)});
   try{rankAfter(sorted,mine)}catch(e){console.error(e)}
   let evoMsg='';try{evoMsg=evoAfter(sorted,mine)}catch(e){console.error(e)}
+  try{const q=$('resQuote');q.hidden=true;const ais=sorted.filter(r=>!r.me&&baseOf(r.name));
+    if(mine&&ais.length){const lost=mine.place>1,pick=lost?ais.find(r=>r.place<mine.place)||ais[0]:ais[0],b=baseOf(pick.name),line=pickLine(b,pick.place<mine.place?'w':'l');
+      if(line){q.innerHTML=avHTML(pick.name)+`<div class="rq"><b>${escH(pick.name)}</b>${escH(line)}</div>`;q.hidden=false}
+      for(const r of ais)bubble(r.id,pickLine(baseOf(r.name),r.place<mine.place?'w':'l'),4000)}}catch(e){console.error(e)}
   $('resSub').textContent=solo1?`被 KO ${g.dl.length} 次・分數 ${g.score}`:t;if(evoMsg){const u=document.createElement('span');u.className='evomsg';u.innerHTML=evoMsg;$('resSub').appendChild(u)}if(g.starUp){const u=document.createElement('span');u.className='starup';u.innerHTML='升星！ '+starHTML(g.starUp);$('resSub').appendChild(u);g.starUp=0}{const rb=$('resRev'),lost=!!mine&&mine.place>1,kid=lost&&(g.dl||[]).filter(x=>x&&x!=='-').pop();let ka=kid&&AIS.find(a=>a.id===kid);
     if(!ka&&mine&&mine.place>1){const w=sorted.find(r=>!r.me&&r.place<mine.place&&AIS.some(a=>a.id===r.id));if(w)ka=AIS.find(a=>a.id===w.id)}  // 沒被 KO 但輸了：向贏過你的對手復仇rb.hidden=true;REV=null;
     if(ka&&(ka.gh&&ka.gh.rec||AIL[ka.lv])){REV={name:ka.name,gh:ka.gh&&ka.gh.rec?ka.gh:null,lv:ka.lv,base:ka.base};rb.textContent=`向 ${ka.name} 復仇`;rb.hidden=false}}
