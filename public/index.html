@@ -308,6 +308,7 @@ body[data-ctl=buttons] .gz{display:none}body:not([data-ctl=buttons]) .pad,body:n
 .lv.l4{background:linear-gradient(90deg,#ff8a1f,#ffcc33,#ff8a1f);background-size:200% 100%;animation:stShine 2s linear infinite;box-shadow:0 2px 0 #16181d,0 0 8px rgba(255,160,40,.85)}
 .lv.l5{background:linear-gradient(90deg,#ff4d6d,#ffb400,#4dff9a,#4dc9ff,#b46bff,#ff4d6d);background-size:300% 100%;animation:stRain 1.6s linear infinite;box-shadow:0 2px 0 #16181d,0 0 10px rgba(255,90,200,.8)}
 .fname .lv{display:block;width:max-content;margin:0 auto 3px;font-size:.85em}#myStar .lv{font-size:.75em}
+.upd{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:300;padding:10px 18px;border-radius:999px;border:3px solid #16181d;background:#ffd23f;color:#16181d;font:900 15px Rubik,sans-serif;box-shadow:0 4px 0 #16181d;cursor:pointer;animation:ctaBounce 1.2s ease-in-out infinite}
 </style>
 </head>
 <body>
@@ -1321,6 +1322,11 @@ $('nick').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
 /* 手機操作區高度＝視窗底部到盤面下方的剩餘空間 */
 function fitZones(){const z=$('gz');if(!z||!matchMedia('(pointer:coarse)').matches)return;const top=z.getBoundingClientRect().top+scrollY,h=Math.max(170,Math.min(380,innerHeight-top-50));document.documentElement.style.setProperty('--zh',h+'px')}
 addEventListener('resize',()=>setTimeout(fitZones,50));setTimeout(fitZones,300);
+/* 新版本偵測：遊戲停在選單時檢查網站是否更新，有新版就提示重新整理 */
+const hashTxt=t=>{let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return h};let verH=null,verT=0;
+async function verCheck(){if(!SRV||Date.now()-verT<120000)return;verT=Date.now();try{const t=await (await fetch(location.pathname,{cache:'no-store'})).text(),h=hashTxt(t);if(verH===null){verH=h;return}
+  if(h!==verH&&!document.querySelector('.upd')&&!(g&&g.running)){const b=document.createElement('button');b.className='upd';b.textContent='有新版本，點我更新';b.onclick=()=>location.reload();document.body.appendChild(b)}}catch(_){}}
+setTimeout(()=>{verT=0;verCheck()},1500);setInterval(()=>{if(!(g&&g.running))verCheck()},180000);
 function fitNick(){const i=$('nick');let m=fitNick.m;if(!m){m=fitNick.m=document.createElement('span');m.className='nick';m.setAttribute('aria-hidden','true');m.style.cssText='position:absolute;visibility:hidden;white-space:pre;width:auto;min-width:0;max-width:none;left:-9999px';i.parentNode.appendChild(m)}m.textContent=i.value||i.placeholder||'玩家';i.style.width=Math.ceil(m.getBoundingClientRect().width+4)+'px'}
 $('nick').addEventListener('input',fitNick);addEventListener('resize',fitNick);fitNick();if(document.fonts)document.fonts.ready.then(fitNick);
 /* ---------- 主迴圈 ---------- */
