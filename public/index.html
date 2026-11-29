@@ -60,7 +60,7 @@ main{max-width:980px;margin:0 auto;padding:0 max(2vw,8px) 40px}
 .oppwell{background:#0e0f12;border-radius:12px;padding:3px;box-shadow:inset 0 0 0 2px #4a4f5a;position:relative}
 .oppname{margin-top:6px;max-width:var(--oppw);font-weight:900;font-size:clamp(11px,2.8vw,14px);color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
 .oppempty{position:absolute;inset:3px;display:grid;place-items:center;text-align:center;color:#8e95a3;font-weight:800;font-size:clamp(11px,2.8vw,14px);padding:6px}
-.oppempty[hidden]{display:none}
+[hidden]{display:none!important}.oppempty[hidden]{display:none}
 .oppempty.rdy{background:rgba(20,40,10,.72);color:#8dff3a;font:400 clamp(20px,6vw,34px)/1.1 "Lilita One",Rubik,sans-serif;-webkit-text-stroke:4px #0f2008;paint-order:stroke fill}
 .foes{display:grid;gap:6px;justify-items:center;align-items:start}
 .foes.multi{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -281,7 +281,7 @@ body[data-ctl=buttons] .gz{display:none}body:not([data-ctl=buttons]) .pad,body:n
 .foe{position:relative}.bub{position:absolute;left:50%;top:38%;transform:translate(-50%,-8px) scale(.6);opacity:0;z-index:9;max-width:150%;width:max-content;padding:6px 10px;background:#fff;color:#16181d;border:2.5px solid #16181d;border-radius:12px;font:900 12px/1.35 Rubik,sans-serif;text-align:center;box-shadow:0 3px 0 #16181d;pointer-events:none;transition:transform .25s cubic-bezier(.2,1.6,.4,1),opacity .2s}
 .bub::after{content:'';position:absolute;left:50%;bottom:-9px;margin-left:-7px;border:7px solid transparent;border-top-color:#16181d;border-bottom:0}
 .bub.on{opacity:1;transform:translate(-50%,0) scale(1)}.foes.many .bub{font-size:10px;padding:4px 6px;left:-2px;right:-2px;width:auto;max-width:none;transform:translateY(-8px) scale(.6)}.foes.many .bub.on{transform:none}
-.rquote{display:flex;align-items:center;gap:8px;justify-content:center;margin:2px auto 8px;max-width:92%}.rquote .av{width:44px;height:44px;margin:0;top:0}
+.rquote[hidden]{display:none}.rquote{display:flex;align-items:center;gap:8px;justify-content:center;margin:2px auto 8px;max-width:92%}.rquote .av{width:44px;height:44px;margin:0;top:0}
 .rquote .rq{position:relative;background:#fff;border:2.5px solid #16181d;border-radius:12px;padding:6px 12px;font:900 14px/1.4 Rubik,sans-serif;color:#16181d;box-shadow:0 3px 0 #16181d;text-align:left}
 .rquote .rq::before{content:'';position:absolute;left:-9px;top:50%;margin-top:-7px;border:7px solid transparent;border-right-color:#16181d;border-left:0}
 .rquote .rq b{display:block;font-size:11px;color:#6b5b2a}
@@ -1128,7 +1128,7 @@ function showResult(){
     if(mine&&ais.length){const lost=mine.place>1,pick=lost?ais.find(r=>r.place<mine.place)||ais[0]:ais[0],b=baseOf(pick.name),line=pickLine(b,pick.place<mine.place?'w':'l');
       if(line){q.innerHTML=avHTML(pick.name)+`<div class="rq"><b>${escH(pick.name)}</b>${escH(line)}</div>`;q.hidden=false}
       for(const r of ais)bubble(r.id,pickLine(baseOf(r.name),r.place<mine.place?'w':'l'),4000)}}catch(e){console.error(e)}
-  $('resSub').textContent=solo1?`被 KO ${g.dl.length} 次・分數 ${g.score}`:t;if(evoMsg){const u=document.createElement('span');u.className='evomsg';u.innerHTML=evoMsg;$('resSub').appendChild(u)}if(g.starUp){const u=document.createElement('span');u.className='starup';u.innerHTML='實力提升！ '+lvHTML(g.starUp);$('resSub').appendChild(u);g.starUp=0}if(unMsg){const u=document.createElement('span');u.className=/解鎖 <span/.test(unMsg)?'starup':'unl';u.innerHTML=unMsg;$('resSub').appendChild(u)}if(g.apmLast){const u=document.createElement('span');u.className='apml';u.innerHTML=`本場攻擊力 <b>${g.apmLast.v}</b> APM`+(g.apmLast.me?`・平均 <b>${myApm}</b>（${lvHTML(myStars())}）`:'');$('resSub').appendChild(u)}{const rb=$('resRev'),lost=!!mine&&mine.place>1,kid=lost&&(g.dl||[]).filter(x=>x&&x!=='-').pop();let ka=kid&&AIS.find(a=>a.id===kid);
+  g.resT=solo1?`被 KO ${g.dl.length} 次・分數 ${g.score}`:t;$('resSub').textContent=g.resT;if(evoMsg){const u=document.createElement('span');u.className='evomsg';u.innerHTML=evoMsg;$('resSub').appendChild(u)}if(g.starUp){const u=document.createElement('span');u.className='starup';u.innerHTML='實力提升！ '+lvHTML(g.starUp);$('resSub').appendChild(u);g.starUp=0}if(unMsg){const u=document.createElement('span');u.className=/解鎖 <span/.test(unMsg)?'starup':'unl';u.innerHTML=unMsg;$('resSub').appendChild(u)}if(g.apmLast){const u=document.createElement('span');u.className='apml';u.innerHTML=`本場攻擊力 <b>${g.apmLast.v}</b> APM`+(g.apmLast.me?`・平均 <b>${myApm}</b>（${lvHTML(myStars())}）`:'');$('resSub').appendChild(u)}{const rb=$('resRev'),lost=!!mine&&mine.place>1,kid=lost&&(g.dl||[]).filter(x=>x&&x!=='-').pop();let ka=kid&&AIS.find(a=>a.id===kid);
     if(!ka&&mine&&mine.place>1){const w=sorted.find(r=>!r.me&&r.place<mine.place&&AIS.some(a=>a.id===r.id));if(w)ka=AIS.find(a=>a.id===w.id)}rb.hidden=true;REV=null;   // 沒被 KO 但輸了：向贏過你的對手復仇
     if(ka&&(ka.gh&&ka.gh.rec||AIL[ka.lv])){REV={name:ka.name,gh:ka.gh&&ka.gh.rec?ka.gh:null,lv:ka.lv,base:ka.base};rb.textContent=`向 ${ka.name} 復仇`;rb.hidden=false}}
   $('res').hidden=false;
@@ -1355,7 +1355,7 @@ $('bLeave').onclick=async()=>{await leaveRoom();st('已離開房間。');syncMen
 let REV=null;
 $('resRev').onclick=()=>{const r=REV;if(!r)return;$('res').hidden=true;const o={...soloOpt(),timed:true,ainum:1,star:0};
   if(r.gh){o.foe='ghost';o.ghosts=[r.gh]}else{o.foe=r.lv;o.revBase=r.base}startGame('solo',o)};
-$('resOk').onclick=()=>{$('res').hidden=true;openMenu(g.mode==='online'&&M?'room':'solo',$('resSub').textContent)};
+$('resOk').onclick=()=>{$('res').hidden=true;openMenu(g.mode==='online'&&M?'room':'solo',g.resT||'')};
 $('nick').addEventListener('change',()=>{try{localStorage.setItem('bb-nick',nick())}catch(_){}if(M)pres({n:nick(),tg:TAG,pl:PLAT,sr:myStars()});if(LB)LB.presence({n:nick()}).catch(()=>{})});
 $('nick').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
 /* 暱稱欄寬度跟著字數走，名字完整顯示 */
