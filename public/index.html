@@ -199,6 +199,7 @@ body[data-ctl=buttons] .gz{display:none}body:not([data-ctl=buttons]) .pad,body:n
 .fname .star{display:block;width:max-content;margin:0 auto 3px;font-size:1.3em}.foes.many .fname .star{font-size:1.05em}
 #myStar{flex:none;display:flex;align-items:center;margin-left:4px}#myStar .star{font-size:1.05em;margin:0;display:inline-flex;align-items:center}#myStar .star b{font:900 .78em Rubik,sans-serif;margin-left:.15em;letter-spacing:0;color:#16181d;-webkit-text-fill-color:#16181d}
 .res .star,#resBody .star{font-size:1.25em;vertical-align:-.12em}
+.apml{display:block;margin-top:6px;font-size:.82em;font-weight:800;color:#5a4a1a}.apml b{font-size:1.15em;color:#16181d}.apml .lv,.unl .lv,.starup .lv{font-size:.8em;vertical-align:middle}.unl{display:block;margin-top:5px;font-size:.85em;font-weight:900;color:#7a4b00}
 .starup{display:block;margin-top:6px;font-weight:900;font-size:1.05em;color:#ffe066;text-shadow:0 0 8px rgba(255,210,63,.9);animation:stPulse .8s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.star,.star::after,.starup{animation:none!important}}
 .tag.me .pen{width:14px;height:14px;flex:none;opacity:.55}
@@ -812,8 +813,8 @@ if(lsGet('bb-apm')!==null&&lsGet('bb-apm-'+PLAT)===null){lsSet('bb-apm-'+PLAT,ls
 let myApm=+lsGet('bb-apm-'+PLAT)||20;
 function matchPlat(){return (g.kb||0)>(g.tc||0)?'pc':(g.tc?'m':PLAT)}
 function uploadRec(){
-  const rec=g.rec||[],dur=(g.recStop&&rec.length?+rec[rec.length-1].split(',')[0]:(g.t||0))/1000;if(!g.timed||rec.length<20||dur<20)return;
-  const apm=g.sent/dur*60,mp=matchPlat();
+  const rec=g.rec||[],dur=(g.recStop&&rec.length?+rec[rec.length-1].split(',')[0]:(g.t||0))/1000;g.apmLast=null;if(!g.timed||rec.length<20||dur<20)return;
+  const apm=g.sent/dur*60,mp=matchPlat();g.apmLast={v:Math.round(apm*10)/10,me:mp===PLAT};
   if(mp===PLAT){myApm=Math.round((myApm*.7+apm*.3)*10)/10;lsSet('bb-apm-'+PLAT,myApm);const s1=myStars();if(bumpBest(s1))g.starUp=s1;showMyStar();buildLvl();if(M)pres({sr:s1})}
   else{const o=+lsGet('bb-apm-'+mp)||20,v=Math.round((o*.7+apm*.3)*10)/10;lsSet('bb-apm-'+mp,v);if(starsOf(v)>(+lsGet('bb-best-'+mp)||2))lsSet('bb-best-'+mp,starsOf(v))}
   savePf();if(!SRV)return;
@@ -900,7 +901,17 @@ function rankAfter(sorted,mine){const box=$('resRank');box.hidden=true;box.inner
 let pfT=0;function savePf(){if(!SRV)return;clearTimeout(pfT);pfT=setTimeout(()=>{const data={};for(const pl of['m','pc']){const rk=lsGet('bb-rank-'+pl);if(pl!==PLAT&&!rk&&lsGet('bb-apm-'+pl)===null)continue;data[pl]={apm:+lsGet('bb-apm-'+pl)||0,best:+lsGet('bb-best-'+pl)||0,rank:rk?JSON.parse(rk):null}}
   fetch('/api/profile',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({uid:UID,name:nick(),tag:TAG,data})}).catch(()=>{})},800)}
 const fmtCode=u=>u.toUpperCase().replace(/(.{4})(?=.)/g,'$1-');
-function bumpBest(n){if(n>BEST){BEST=n;lsSet('bb-best-'+PLAT,BEST);buildLvl();return true}return false}
+const rankLv=r=>r>=18?5:r>=12?4:r>=6?3:2;   // 段位解鎖：白銀→Lv.3（困難）、白金→Lv.4（地獄）、大師→Lv.5
+const LVAI=['','簡單','普通','困難','地獄','地獄＋真人 Lv.5'];
+function unlockAfter(sorted,mine){if(!g.timed||!mine||sorted.length<2)return'';if(g.mode==='solo'&&!AIS.length)return'';
+  const tie=sorted.filter(r=>r.place===1).length>1,win=mine.place===1&&!tie,opp=sorted.filter(r=>!r.me),lo=Math.min(...opp.map(r=>r.sr||2)),hi=Math.max(...opp.map(r=>r.sr||2));
+  const b0=BEST;if(bumpBest(rankLv(RANK.r)))return `段位達到 ${rkName(RANK.r)}，解鎖 ${lvHTML(BEST)} ${LVAI[BEST]} AI！`;
+  if(!win||BEST>=5)return'';
+  if(hi>BEST&&bumpBest(hi))return `打贏比你高的對手，直接解鎖 ${lvHTML(BEST)} ${LVAI[BEST]} AI！`;
+  if(lo<BEST)return'';   // 要贏你目前最高等級的對手才算
+  let c=(+lsGet('bb-unl-'+PLAT)||0)+1;if(c>=3){lsSet('bb-unl-'+PLAT,0);bumpBest(BEST+1);return `打贏 ${lvHTML(b0)} 對手累積 3 場，解鎖 ${lvHTML(BEST)} ${LVAI[BEST]} AI！`}
+  lsSet('bb-unl-'+PLAT,c);return `再贏 ${3-c} 場 ${lvHTML(BEST)} 對手，就能解鎖 Lv.${BEST+1}`}
+function bumpBest(n){if(n>BEST){BEST=n;lsSet('bb-unl-'+PLAT,0);lsSet('bb-best-'+PLAT,BEST);buildLvl();return true}return false}
 function buildLvl(){const sel=$('lvl'),fo=$('foe');if(!sel||!fo)return;const cur=sel.value||'0';sel.textContent='';const o0=new Option(`對手等級：自動（Lv.${myStars()}）`,'0');sel.add(o0);
   for(let n=1;n<=5;n++){const o=new Option(n<=BEST?`Lv.${n}`:`Lv.${n}　🔒 達到 Lv.${n} 解鎖`,String(n));o.disabled=n>BEST;sel.add(o)}sel.value=+cur<=BEST?cur:'0';
   for(const o of fo.options){const need=AISTAR[o.value];if(!need)continue;const base=AIL[o.value].name;o.disabled=need>BEST;o.textContent=need>BEST?`${base}　🔒 Lv.${need}`:base}
@@ -909,7 +920,7 @@ function starHTML(n,c){return lvHTML(n)}
 function lvHTML(n){n=Math.max(1,Math.min(5,n|0||1));return `<span class="lv l${n}" title="等級 ${n}">Lv.${n}</span>`}
 function starHTML_old(n,c){n=Math.max(1,Math.min(5,n|0||1));return `<span class="star s${n}" title="${n} 星">${c?'':'<u>'+'★'.repeat(n)+'</u>'}<i>${c?'★':'★'.repeat(n)}</i>${c?'<b>'+n+'</b>':''}</span>`}
 function escH(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
-function showMyStar(){const e=$('myStar');if(e)e.innerHTML=starHTML(myStars(),1)}
+function showMyStar(){const e=$('myStar');if(e)e.innerHTML=''}   // 攻擊力等級改在結算顯示
 /* AI 對手隨機用大模型名稱命名（頭像為自製色塊＋字母，非官方標誌） */
 const AINAMES=[   // 知名大模型（文字＋影片生成），名稱用英文；頭像是自製色塊，非官方標誌
   ['ChatGPT 6','#10a37f','G'],['Claude 5.5','#d97757','C'],['Gemini 4','#4b7bff','G'],['Grok 4.7','#2b2b2b','X'],['DeepSeek V4','#4d6bfe','D'],['Qwen 3','#6a5cff','Q'],
@@ -1112,12 +1123,12 @@ function showResult(){
     const same=i>0&&sorted[i-1].place===r.place;
     [same?'同':'第'+r.place,r.name+(r.out?'・出局':''),r.ko,r.lines,r.h].forEach((v,j)=>{const td=document.createElement('td');if(j===1)td.innerHTML=avHTML(r.name)+escH(v);else td.textContent=v;tr.appendChild(td)});tb.appendChild(tr)});
   try{rankAfter(sorted,mine)}catch(e){console.error(e)}
-  let evoMsg='';try{evoMsg=evoAfter(sorted,mine)}catch(e){console.error(e)}
+  let evoMsg='',unMsg='';try{evoMsg=evoAfter(sorted,mine)}catch(e){console.error(e)}try{unMsg=unlockAfter(sorted,mine)}catch(e){console.error(e)}
   try{const q=$('resQuote');q.hidden=true;const ais=sorted.filter(r=>!r.me&&baseOf(r.name));
     if(mine&&ais.length){const lost=mine.place>1,pick=lost?ais.find(r=>r.place<mine.place)||ais[0]:ais[0],b=baseOf(pick.name),line=pickLine(b,pick.place<mine.place?'w':'l');
       if(line){q.innerHTML=avHTML(pick.name)+`<div class="rq"><b>${escH(pick.name)}</b>${escH(line)}</div>`;q.hidden=false}
       for(const r of ais)bubble(r.id,pickLine(baseOf(r.name),r.place<mine.place?'w':'l'),4000)}}catch(e){console.error(e)}
-  $('resSub').textContent=solo1?`被 KO ${g.dl.length} 次・分數 ${g.score}`:t;if(evoMsg){const u=document.createElement('span');u.className='evomsg';u.innerHTML=evoMsg;$('resSub').appendChild(u)}if(g.starUp){const u=document.createElement('span');u.className='starup';u.innerHTML='實力提升！ '+lvHTML(g.starUp);$('resSub').appendChild(u);g.starUp=0}{const rb=$('resRev'),lost=!!mine&&mine.place>1,kid=lost&&(g.dl||[]).filter(x=>x&&x!=='-').pop();let ka=kid&&AIS.find(a=>a.id===kid);
+  $('resSub').textContent=solo1?`被 KO ${g.dl.length} 次・分數 ${g.score}`:t;if(evoMsg){const u=document.createElement('span');u.className='evomsg';u.innerHTML=evoMsg;$('resSub').appendChild(u)}if(g.starUp){const u=document.createElement('span');u.className='starup';u.innerHTML='實力提升！ '+lvHTML(g.starUp);$('resSub').appendChild(u);g.starUp=0}if(unMsg){const u=document.createElement('span');u.className=/解鎖 <span/.test(unMsg)?'starup':'unl';u.innerHTML=unMsg;$('resSub').appendChild(u)}if(g.apmLast){const u=document.createElement('span');u.className='apml';u.innerHTML=`本場攻擊力 <b>${g.apmLast.v}</b> APM`+(g.apmLast.me?`・平均 <b>${myApm}</b>（${lvHTML(myStars())}）`:'');$('resSub').appendChild(u)}{const rb=$('resRev'),lost=!!mine&&mine.place>1,kid=lost&&(g.dl||[]).filter(x=>x&&x!=='-').pop();let ka=kid&&AIS.find(a=>a.id===kid);
     if(!ka&&mine&&mine.place>1){const w=sorted.find(r=>!r.me&&r.place<mine.place&&AIS.some(a=>a.id===r.id));if(w)ka=AIS.find(a=>a.id===w.id)}rb.hidden=true;REV=null;   // 沒被 KO 但輸了：向贏過你的對手復仇
     if(ka&&(ka.gh&&ka.gh.rec||AIL[ka.lv])){REV={name:ka.name,gh:ka.gh&&ka.gh.rec?ka.gh:null,lv:ka.lv,base:ka.base};rb.textContent=`向 ${ka.name} 復仇`;rb.hidden=false}}
   $('res').hidden=false;
@@ -1183,7 +1194,7 @@ const nick=()=>($('nick').value.trim().slice(0,12)||'玩家');
 let UID='',TAG='';try{UID=localStorage.getItem('bb-uid')||'';TAG=localStorage.getItem('bb-tag')||''}catch(_){}
 if(!/^[0-9a-z]{12}$/.test(UID)){UID='';const a='0123456789abcdefghijklmnopqrstuvwxyz';for(let i=0;i<12;i++)UID+=a[rnd(36)];try{localStorage.setItem('bb-uid',UID)}catch(_){}}
 if(!/^\d{4}$/.test(TAG)){TAG=String(rnd(10000)).padStart(4,'0');try{localStorage.setItem('bb-tag',TAG)}catch(_){}}
-$('myTag').textContent='#'+TAG+SUF;showMyStar();bumpBest(myStars());buildLvl();showRank();
+$('myTag').textContent='#'+TAG+SUF;showMyStar();bumpBest(Math.max(myStars(),rankLv(RANK.r)));buildLvl();showRank();
 setTimeout(()=>{if(SRV){$('bCode').hidden=false;if(!lsGet('bb-pf'))savePf(),lsSet('bb-pf','1')}},0);
 $('bCode').onclick=()=>{$('pfCode').textContent=fmtCode(UID);$('pfMsg').textContent='';$('pfInput').value='';$('pf').hidden=false};
 $('pfOk').onclick=()=>{$('pf').hidden=true};
