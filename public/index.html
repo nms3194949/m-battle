@@ -455,10 +455,11 @@ let cdTimer=null;
 /* ---------- 音效與原創背景音樂（WebAudio 即時合成） ---------- */
 let AC=null,SG=null,MG=null,sfxOn=true,musOn=true;
 try{sfxOn=localStorage.getItem('bb-sfx')!=='0';musOn=localStorage.getItem('bb-mus')!=='0'}catch(_){}
-function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();SG=AC.createGain();SG.gain.value=sfxOn?.9:0;{const cp=AC.createDynamicsCompressor();cp.threshold.value=-14;cp.knee.value=10;cp.ratio.value=4;cp.attack.value=.003;cp.release.value=.15;SG.connect(cp).connect(AC.destination)}MG=AC.createGain();MG.gain.value=musOn?.5:0;MG.connect(AC.destination)}catch(_){AC=null}}if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});return AC}
+function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();SG=AC.createGain();SG.gain.value=sfxOn?.9:0;{const cp=AC.createDynamicsCompressor();cp.threshold.value=-14;cp.knee.value=10;cp.ratio.value=4;cp.attack.value=.003;cp.release.value=.15;SG.connect(cp).connect(AC.destination)}MG=AC.createGain();MG.gain.value=musOn?.5:0;MG.connect(AC.destination);try{const ka=AC.createOscillator(),kg=AC.createGain();kg.gain.value=0;ka.frequency.value=20;ka.connect(kg).connect(AC.destination);ka.start()}catch(_){}}catch(_){AC=null}}if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});return AC}
 addEventListener('pointerdown',()=>{ac();musMenuOn()});addEventListener('keydown',()=>{ac();musMenuOn()});addEventListener('click',musMenuOn);addEventListener('touchend',()=>{ac();musMenuOn()},{passive:true});
 function tone(f,dur,type,vol,to,delay,dest){if(!AC)return;const t=AC.currentTime+(delay||0),o=AC.createOscillator(),gn=AC.createGain();o.type=type||'square';o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+dur);gn.gain.setValueAtTime(0,t);gn.gain.linearRampToValueAtTime(vol,t+.005);gn.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(gn).connect(dest||SG);o.onended=()=>{o.disconnect();gn.disconnect()};o.start(t);o.stop(t+dur+.02)}
-let NB=null;function noise(dur,vol,freq,delay,dest,hp){if(!AC)return;if(!NB){NB=AC.createBuffer(1,AC.sampleRate*.5,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+function audioReady(cb){const a=ac();let done=false;const go=()=>{if(!done){done=true;cb()}};if(!a||a.state==='running'){go();return}a.resume().then(go,go);setTimeout(go,600)}   // 手機上音訊從暫停恢復時時鐘會跳，等恢復完再排聲音
+let NB=null,CDTOK=0;function noise(dur,vol,freq,delay,dest,hp){if(!AC)return;if(!NB){NB=AC.createBuffer(1,AC.sampleRate*.5,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
   const t=AC.currentTime+(delay||0),src=AC.createBufferSource(),f=AC.createBiquadFilter(),gn=AC.createGain();src.buffer=NB;f.type=hp?'highpass':'lowpass';f.frequency.value=freq;gn.gain.setValueAtTime(vol,t);gn.gain.exponentialRampToValueAtTime(.0001,t+dur);src.connect(f).connect(gn).connect(dest||SG);src.onended=()=>{src.disconnect();f.disconnect();gn.disconnect()};src.start(t);src.stop(t+dur+.02)}
 const mf=m=>440*Math.pow(2,(m-69)/12);
 /* 連擊音效：衝擊低音＋上衝音＋厚實和弦（雙鋸齒波微走音、濾波器隨連擊變亮）＋回音，連擊越高越大聲越華麗 */
@@ -488,6 +489,11 @@ const SND={
   boom:k=>{noise(.55,.42,900);tone(90,.5,'sawtooth',.2,32);tone(60,.6,'sine',.3,28);if(k>1)setTimeout(()=>{noise(.4,.3,1400);tone(140,.3,'square',.12,50)},110)},
   ko:()=>[76,72,67,64,55].forEach((m,i)=>tone(mf(m),.14,'square',.1,0,i*.09)),
   count:(hi,d)=>{d=d||0;tone(hi?1046:784,hi?.42:.24,'square',.17,0,d);tone(hi?2093:1568,hi?.36:.2,'triangle',.09,0,d);if(hi)tone(1568,.42,'square',.07,0,d)},   // 倒數：音量加大、拉長，加一層高八度
+  whistle:(d)=>{if(!AC)return;d=d||0;const t=AC.currentTime+d,o=AC.createOscillator(),lf=AC.createOscillator(),lg=AC.createGain(),gn=AC.createGain();   // 裁判哨：高頻正弦＋快速顫音＋一點氣聲，兩短一長
+    o.type='sine';o.frequency.value=2950;lf.frequency.value=32;lg.gain.value=230;lf.connect(lg).connect(o.frequency);
+    gn.gain.setValueAtTime(0,t);for(const[a,b]of[[0,.12],[.17,.62]]){gn.gain.setValueAtTime(0,t+a);gn.gain.linearRampToValueAtTime(.2,t+a+.012);gn.gain.setValueAtTime(.2,t+b-.05);gn.gain.linearRampToValueAtTime(0,t+b)}
+    o.connect(gn).connect(SG);o.start(t);lf.start(t);o.stop(t+.66);lf.stop(t+.66);o.onended=()=>{o.disconnect();lf.disconnect();lg.disconnect();gn.disconnect()};
+    noise(.12,.05,2600,d,null,true);noise(.45,.05,2600,d+.17,null,true)},
   event:()=>{[659,880,1175,1568].forEach((f,i)=>setTimeout(()=>tone(f,.12,'square',.09),i*70));noise(.25,.12,3000)},
   tick:()=>tone(1600,.03,'square',.05),
   starUp:i=>{const b=84+i*4;[b,b+7,b+12].forEach((m,k)=>tone(mf(m),.18,'triangle',.11,0,k*.05));tone(mf(b+19),.35,'sine',.06,0,.15)},
@@ -776,8 +782,9 @@ function startGame(mode,opt){
   if(mode==='online'){g.aiHost=opt.host||null;const ro=opt.ais||[];if(me&&me===g.aiHost)for(const r of ro)AIS.push(Object.assign(aiMake(r.id,r.lv,!!opt.dig,r.name,(hostGhosts[r.id]||{}).rec,r.sr),{gh:hostGhosts[r.id]||null,lv:r.lv}));else for(const r of ro)netAIs.set(r.id,{sr:r.sr||2,name:r.name,b:'',dl:[],out:false,pl:0,l:0,h:0,lq:0,cb:0})}
   g.elim=(1+(mode==='solo'?AIS.length:Math.max(1,(opt.humans||2)-1)+(opt.ais||[]).length))>2;
   g.timed=!!opt.timed;g.dig=!!opt.dig;evClear();g.evs=opt.ev&&g.timed?mkEvents(opt.seed||rnd(1e9),g.timeLeft):null;fill();if(g.dig)fillDig();let n=3;
-  overlay(String(n),mode==='online'?(g.elim?'混戰開始・被 KO 就出局':'對戰開始・2 分鐘比 KO 數'):(AIS.length>1?`${AIS.length+1} 人混戰・被 KO 就出局`:g.timed?'限時 2 分鐘':'練習開始'));ac();if(MG){const t=AC.currentTime;MG.gain.cancelScheduledValues(t);MG.gain.setValueAtTime(0,t);MG.gain.setValueAtTime(musOn?.5:0,t+2)}SND.count(false);SND.count(false,.7);SND.count(false,1.4);SND.count(true,2.1);setTimeout(()=>{try{aiTalkStart()}catch(e){repErr(e,'talk')}},120);
-  cdTimer=setInterval(()=>{n--;if(n>0){overlay(String(n),'')}else{clearInterval(cdTimer);overlay(null);g.running=true;next();if(musOn)musStart();if(mode==='online')pres({st:'play',b:enc(),dl:[],out:false,pl:0,s:0,l:0,h:0})}},700);
+  overlay(String(n),mode==='online'?(g.elim?'混戰開始・被 KO 就出局':'對戰開始・2 分鐘比 KO 數'):(AIS.length>1?`${AIS.length+1} 人混戰・被 KO 就出局`:g.timed?'限時 2 分鐘':'練習開始'));const cdTok=++CDTOK;setTimeout(()=>{try{aiTalkStart()}catch(e){repErr(e,'talk')}},120);
+  audioReady(()=>{if(cdTok!==CDTOK)return;if(AC){if(MG){const t=AC.currentTime;MG.gain.cancelScheduledValues(t);MG.gain.setValueAtTime(0,t);MG.gain.setValueAtTime(musOn?.5:0,t+2)}SND.count(false,.03);SND.count(false,.73);SND.count(false,1.43);SND.whistle(2.13)}   // 3、2、1 嗶＋開始哨聲，排在音訊時間軸上
+  cdTimer=setInterval(()=>{n--;if(n>0){overlay(String(n),'')}else{clearInterval(cdTimer);overlay(null);g.running=true;next();if(musOn)musStart();if(mode==='online')pres({st:'play',b:enc(),dl:[],out:false,pl:0,s:0,l:0,h:0})}},700);});
 }
 const soloOpt=()=>({timed:$('timed').checked,dig:$('dig').checked,bomb:$('bomb').checked,ev:$('ev').checked,foe:$('foe').value,ainum:+$('ainum').value,star:Math.min(BEST,+$('lvl').value||0)});
 const ordinal=n=>n+(n===1?'ST':n===2?'ND':n===3?'RD':'TH');
