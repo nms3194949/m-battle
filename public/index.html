@@ -996,9 +996,11 @@ const platCfg=c=>PLAT==='m'?{...c,ms:c.ms*1.35,err:Math.min(.4,c.err+.04)}:c;
 function aiMake(id,lv,dig,name,rec,sr){const cfg=platCfg(AIL[lv]||AIL.ai2);const a={sr:sr||AISTAR[lv]||2,ghost:parseRec(rec),gi:0,clock:0,id,name:name||cfg.name,cfg,board:emptyB(),queue:[],incoming:[],combo:-1,b2b:false,lines:0,sent:0,dl:[],out:false,pl:0,next:900+rnd(900),resp:0,dig,target:null,rt:0,lastHit:null,lb:null,lq:0,cb:0};
   if(dig)for(let r=ROWS-DIGROWS;r<ROWS;r++)a.board[r]=gRow(a);return a}
 function bHit(b,t,r,x,y){const m=SH[t][r];for(let i=0;i<m.length;i++)for(let j=0;j<m.length;j++)if(m[i][j]){const nx=x+j,ny=y+i;if(nx<0||nx>=COLS||ny>=ROWS)return true;if(ny>=0&&b[ny][nx])return true}return false}
-function aiEval(b){let holes=0,bump=0,agg=0,lines=0;const hs=[];for(let c=0;c<COLS;c++){let top=ROWS;for(let r=0;r<ROWS;r++)if(b[r][c]){top=r;break}hs.push(ROWS-top);for(let r=top;r<ROWS;r++)if(!b[r][c])holes++}
-  for(const row of b)if(row.every(v=>v)&&!row.every(isG))lines++;for(let c=0;c<COLS-1;c++)bump+=Math.abs(hs[c]-hs[c+1]);agg=hs.reduce((a,v)=>a+v,0);
-  return lines*7.6-holes*7.2-agg*.51-bump*.36}
+/* AI 盤面評分（經典四特徵：消行、總高度、洞、凹凸），先把可消的行拿掉再算 */
+function aiEval(b0){let lines=0;const b=[];for(const row of b0){if(row.every(v=>v)&&!row.every(isG))lines++;else b.push(row)}
+  let holes=0,bump=0,agg=0;const hs=[],R=b.length;for(let c=0;c<COLS;c++){let top=R;for(let r=0;r<R;r++)if(b[r][c]){top=r;break}hs.push(R-top);for(let r=top;r<R;r++)if(!b[r][c])holes++}
+  for(let c=0;c<COLS-1;c++)bump+=Math.abs(hs[c]-hs[c+1]);agg=hs.reduce((a,v)=>a+v,0);
+  return lines*7.6-holes*3.57-agg*5.1-bump*1.84}
 function aiKO(a){a.fall=null;const killer=a.lastHit&&performance.now()-a.lastHit.t<20000?a.lastHit.id:'-';a.dl.push(killer);SND.ko();
   if(g.elim){a.pl=aliveCount();a.out=true;a.incoming=[];return}
   koTrim(a.board);a.incoming=[];a.combo=-1;a.b2b=false;a.resp=1000}
@@ -1036,7 +1038,7 @@ function aiStep(a,dt,alive){
   for(let r=0;r<4;r++)for(let x=-2;x<COLS;x++){if(bHit(B,t,r,x,0))continue;let y=0;while(!bHit(B,t,r,x,y+1))y++;
     const b=B.map(q=>q.slice()),m=SH[t][r],pc=[];for(let i=0;i<m.length;i++)for(let j=0;j<m.length;j++)if(m[i][j]&&y+i>=0){b[y+i][x+j]=NAMES.indexOf(t)+1;pc.push([x+j,y+i])}opts.push({b,r,x,sc:aiEval(b)+(BOMB?bombRows(b,pc).length*9:0)})}
   if(!opts.length){aiKO(a);return}
-  opts.sort((p,q)=>q.sc-p.sc);const pick=Math.random()<a.cfg.err?opts[Math.min(opts.length-1,1+rnd(Math.min(6,opts.length)))]:opts[0];
+  opts.sort((p,q)=>q.sc-p.sc);const pick=Math.random()<a.cfg.err?opts[Math.min(opts.length-1,1+rnd(a.cfg.err>.2?5:3))]:opts[0];   // 失誤：選次佳的幾個之一（簡單 AI 錯得更離譜）
   a.fall={t,r:pick.r,x:pick.x,e:0,d:fd};
 }
 function aiCommit(a,b){
