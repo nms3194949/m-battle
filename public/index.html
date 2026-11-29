@@ -362,7 +362,7 @@ body[data-ctl=buttons] .gz{display:none}body:not([data-ctl=buttons]) .pad,body:n
             <button class="mbtn gray" data-go="main" id="bRoomBack">返回</button>
           </div>
           <p class="mst" id="st"></p>
-          <input type="checkbox" id="timed" hidden><input type="checkbox" id="dig" hidden><input type="checkbox" id="fill" hidden><input type="checkbox" id="bomb" hidden checked><input type="checkbox" id="ev" hidden checked>
+          <input type="checkbox" id="timed" hidden><input type="checkbox" id="dig" hidden><input type="checkbox" id="fill" hidden><input type="checkbox" id="bomb" hidden><input type="checkbox" id="ev" hidden>
         </div>
         <div class="ov" id="ov" hidden><h2 id="ovT"></h2><p id="ovP"></p><button class="go" id="ovB" hidden>再來一局</button></div>
       </div>
@@ -421,7 +421,7 @@ body[data-ctl=buttons] .gz{display:none}body:not([data-ctl=buttons]) .pad,body:n
 {
 const DIGROWS=6,COLS=10,ROWS=22,HID=2,DAS=150,ARR=28,SDD=170,SDR=45,CLR=300;
 const COL=['','#19d3f7','#2a5cff','#ff8a12','#ffd200','#3fd43a','#e83fd2','#ff2e45','#8a90a6','#bomb'];
-let BOMB=true;const isG=v=>v===8||v===9;
+let BOMB=false;const isG=v=>v===8||v===9;
 /* 垃圾行：炸彈模式每行一顆炸彈；每 2 行或每次攻擊換欄 */
 function gRow(o,fresh){if(!BOMB)return Array(COLS).fill(8);if(fresh||o.bc==null||o.bcn>=2){let c;do c=rnd(COLS);while(c===o.bc&&COLS>1);o.bc=c;o.bcn=0}o.bcn++;const r=Array(COLS).fill(8);r[o.bc]=9;return r}
 /* 找出被引爆的炸彈行：方塊落在炸彈正上方即引爆，同欄往下連續的炸彈一起爆 */
@@ -756,7 +756,7 @@ function incomingFx(n,from){fly(from?cardCv(from):$('foes'),$('meter').parentNod
 function setPhase(ph){const r=document.documentElement;if((r.dataset.phase||'')!==ph){if(ph)r.dataset.phase=ph;else delete r.dataset.phase}}
 function fillDig(){for(let r=ROWS-DIGROWS;r<ROWS;r++){g.board[r]=gRow(g)}}
 function startGame(mode,opt){
-  opt=opt||{};BOMB=opt.bomb!==false;closeMenu();musStop();clearInterval(cdTimer);for(const id of['clabel'])$(id).classList.add('fade');$('clockLab').textContent=opt.dig?'時間・挖掘':'時間';try{document.querySelector('.hud').scrollIntoView({behavior:'smooth',block:'start'})}catch(_){}setPhase('');
+  opt=opt||{};BOMB=!!opt.bomb;closeMenu();musStop();clearInterval(cdTimer);for(const id of['clabel'])$(id).classList.add('fade');$('clockLab').textContent=opt.dig?'時間・挖掘':'時間';try{document.querySelector('.hud').scrollIntoView({behavior:'smooth',block:'start'})}catch(_){}setPhase('');
   reset(mode);AIS=[];netAIs=new Map();clearCards();g.rec=[];g.recStop=false;g.kb=0;g.tc=0;g.target=null;g.dl=[];g.out=false;g.pl=0;g.lastHit=null;
   if(mode==='solo'&&opt.foe==='ghost'){const n=Math.max(1,Math.min(5,opt.ainum|0||1)),gl=opt.ghosts||[],aiNm=aiNames(5);for(let i=1;i<=n;i++){const gh=gl[i-1],gs=gh?starsOf(gh.apm):(opt.star||Math.min(myStars(),BEST)),lv=STARLV[gs]||'ai2';AIS.push(Object.assign(aiMake('ai'+i,lv,!!opt.dig,gh?gh.name+(gh.tag?'#'+gh.tag:'')+(gh.pl==='m'?'M':''):evoName(aiNm[i-1]),gh?gh.rec:null,gs),{gh:gh||null,lv}))}opt.timed=true}
   if(mode==='solo'&&AIL[opt.foe]){const n=Math.max(1,Math.min(5,opt.ainum|0||1));const nm=opt.revBase&&n===1?[opt.revBase]:aiNames(n);for(let i=1;i<=n;i++)AIS.push(evoApply(Object.assign(aiMake('ai'+i,opt.foe,!!opt.dig,evoName(nm[i-1])),{lv:opt.foe}),nm[i-1]));opt.timed=true}
@@ -1210,7 +1210,7 @@ function onGo(m){const d=m.data||{};if(!ready||g.running)return;if(!(m.sameTab||
 function begin(d){
   const ais=(Array.isArray(d.ais)?d.ais:[]).slice(0,5).filter(r=>r&&/^ai[1-5]$/.test(r.id)).map(r=>({id:r.id,name:String(r.name||'AI').slice(0,17),lv:AIL[r.lv]?r.lv:'ai2'}));
   ready=false;goSent=false;expect=null;$('bReady').textContent='準備';$('bReady').classList.remove('idle');
-  startGame('online',{timed:true,dig:!!d.dig,bomb:d.bomb!==false,ev:!!d.ev,seed:d.seed|0,ais,host:d.host,humans:Math.max(1,Math.min(6,(d.ids||[]).length))});
+  startGame('online',{timed:true,dig:!!d.dig,bomb:!!d.bomb,ev:!!d.ev,seed:d.seed|0,ais,host:d.host,humans:Math.max(1,Math.min(6,(d.ids||[]).length))});
   if(d.host===me&&goGr)pres({gr:goGr});
 }
 function onAtk(m){
