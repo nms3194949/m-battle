@@ -215,6 +215,8 @@ body[data-ctl=buttons] .gz{display:none}body:not([data-ctl=buttons]) .pad,body:n
 @container (max-width:190px){.msel label span{display:none}.msel{gap:5px}}
 .mcode input,.mcode button{min-height:clamp(32px,15cqi,38px);font-size:clamp(12px,6cqi,15px)}
 @media(hover:hover) and (pointer:fine){.pad,.padhint,.gz,.ctlrow{display:none!important}}
+/* 手機：操作區撐滿盤面下方剩餘空間，切換按鈕縮小放最下面，鍵盤說明隱藏 */
+@media(pointer:coarse){.keys{display:none}.gz{margin-top:8px}.zone{height:var(--zh,clamp(170px,30svh,320px))}.ctlrow{margin-top:8px}.ctlrow button{min-height:30px;font-size:12px;padding:4px 14px;opacity:.85}main{padding-bottom:10px}}
 @media(max-width:600px){.unit{border-radius:16px;padding:6px 4px}.pod.l{margin-right:3px}.pod.r{margin-left:3px}}
 @media(prefers-reduced-motion:reduce){.pop.on{animation:none;opacity:1}.meter i{transition:none}}
 
@@ -982,14 +984,16 @@ function evoSteps(base){return Math.floor((aiEvo()[base]||0)/5)}
 function tierName(base,li,noEvo){const ts=AITIERS[base]||[[base,base]],idx=li+(noEvo?0:evoSteps(base)),last=ts.length-1;
   const i=Math.min(idx,last),over=Math.max(0,idx-Math.max(last,li));return ts[i][0]+(over?' '+ROM[Math.min(4,over)]:'')}
 function evoApply(a,base,li){const st=evoSteps(base),eff=Math.min(3,li+st),extra=Math.max(0,li+st-3);a.base=base;a.li=li;if(base==='IE 11')a.next+=2200;   // IE：開局先載入一下
-  if(st){a.cfg={...AIL['ai'+(eff+1)]};if(extra)a.cfg={...a.cfg,ms:a.cfg.ms*Math.pow(.9,extra),err:a.cfg.err*Math.pow(.7,extra)};a.sr=Math.min(5,AISTAR['ai'+(eff+1)]+(extra?1:0))}return a}
+  if(st){a.cfg=platCfg({...AIL['ai'+(eff+1)]});if(extra)a.cfg={...a.cfg,ms:a.cfg.ms*Math.pow(.9,extra),err:a.cfg.err*Math.pow(.7,extra)};a.sr=Math.min(5,AISTAR['ai'+(eff+1)]+(extra?1:0))}return a}
 function evoAfter(sorted,mine){if(g.mode!=='solo'||!g.timed||!mine)return'';const ev=aiEvo(),msg=[];
   for(const a of AIS){if(!a.base||a.ghost)continue;const r=sorted.find(x=>x.id===a.id);if(!r||r.place<=mine.place)continue;const t0=Math.floor((ev[a.base]||0)/5);ev[a.base]=(ev[a.base]||0)+1;const t1=Math.floor(ev[a.base]/5);
     if(t1>t0){lsSet('bb-aievo-'+PLAT,JSON.stringify(ev));msg.push(`${a.name} 被你打敗 ${ev[a.base]} 次，升級成 ${tierName(a.base,a.li||0)}！`)}}
   lsSet('bb-aievo-'+PLAT,JSON.stringify(ev));return msg.join('<br>')}
 const AIL={ai1:{ms:1150,err:.28,name:'AI・簡單',short:'簡單'},ai2:{ms:720,err:.1,name:'AI・普通',short:'普通'},ai3:{ms:430,err:.03,name:'AI・困難',short:'困難'},ai4:{ms:240,err:0,name:'AI・地獄',short:'地獄'}};
 const emptyB=()=>Array.from({length:ROWS},()=>Array(COLS).fill(0));
-function aiMake(id,lv,dig,name,rec,sr){const cfg=AIL[lv]||AIL.ai2;const a={sr:sr||AISTAR[lv]||2,ghost:parseRec(rec),gi:0,clock:0,id,name:name||cfg.name,cfg,board:emptyB(),queue:[],incoming:[],combo:-1,b2b:false,lines:0,sent:0,dl:[],out:false,pl:0,next:900+rnd(900),resp:0,dig,target:null,rt:0,lastHit:null,lb:null,lq:0,cb:0};
+/* 手機操作較慢：AI 放慢約 35%、失誤率略升 */
+const platCfg=c=>PLAT==='m'?{...c,ms:c.ms*1.35,err:Math.min(.4,c.err+.04)}:c;
+function aiMake(id,lv,dig,name,rec,sr){const cfg=platCfg(AIL[lv]||AIL.ai2);const a={sr:sr||AISTAR[lv]||2,ghost:parseRec(rec),gi:0,clock:0,id,name:name||cfg.name,cfg,board:emptyB(),queue:[],incoming:[],combo:-1,b2b:false,lines:0,sent:0,dl:[],out:false,pl:0,next:900+rnd(900),resp:0,dig,target:null,rt:0,lastHit:null,lb:null,lq:0,cb:0};
   if(dig)for(let r=ROWS-DIGROWS;r<ROWS;r++)a.board[r]=gRow(a);return a}
 function bHit(b,t,r,x,y){const m=SH[t][r];for(let i=0;i<m.length;i++)for(let j=0;j<m.length;j++)if(m[i][j]){const nx=x+j,ny=y+i;if(nx<0||nx>=COLS||ny>=ROWS)return true;if(ny>=0&&b[ny][nx])return true}return false}
 function aiEval(b){let holes=0,bump=0,agg=0,lines=0;const hs=[];for(let c=0;c<COLS;c++){let top=ROWS;for(let r=0;r<ROWS;r++)if(b[r][c]){top=r;break}hs.push(ROWS-top);for(let r=top;r<ROWS;r++)if(!b[r][c])holes++}
@@ -1305,6 +1309,9 @@ $('resOk').onclick=()=>{$('res').hidden=true;openMenu(g.mode==='online'&&M?'room
 $('nick').addEventListener('change',()=>{try{localStorage.setItem('bb-nick',nick())}catch(_){}if(M)pres({n:nick(),tg:TAG,pl:PLAT,sr:myStars()});if(LB)LB.presence({n:nick()}).catch(()=>{})});
 $('nick').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
 /* 暱稱欄寬度跟著字數走，名字完整顯示 */
+/* 手機操作區高度＝視窗底部到盤面下方的剩餘空間 */
+function fitZones(){const z=$('gz');if(!z||!matchMedia('(pointer:coarse)').matches)return;const top=z.getBoundingClientRect().top+scrollY,h=Math.max(170,Math.min(380,innerHeight-top-50));document.documentElement.style.setProperty('--zh',h+'px')}
+addEventListener('resize',()=>setTimeout(fitZones,50));setTimeout(fitZones,300);
 function fitNick(){const i=$('nick');let m=fitNick.m;if(!m){m=fitNick.m=document.createElement('span');m.className='nick';m.setAttribute('aria-hidden','true');m.style.cssText='position:absolute;visibility:hidden;white-space:pre;width:auto;min-width:0;max-width:none;left:-9999px';i.parentNode.appendChild(m)}m.textContent=i.value||i.placeholder||'玩家';i.style.width=Math.ceil(m.getBoundingClientRect().width+4)+'px'}
 $('nick').addEventListener('input',fitNick);addEventListener('resize',fitNick);fitNick();if(document.fonts)document.fonts.ready.then(fitNick);
 /* ---------- 主迴圈 ---------- */
