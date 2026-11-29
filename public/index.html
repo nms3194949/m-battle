@@ -70,6 +70,15 @@ main{max-width:980px;margin:0 auto;padding:0 max(2vw,8px) 40px}
 .foes.one canvas{width:var(--oppw)}
 .foes.multi canvas{width:calc((var(--oppw) - 16px)/2)}
 @media(min-width:820px){.foes.many{grid-template-columns:repeat(3,minmax(0,1fr))}.foes.many canvas{width:calc(var(--oppw)*.44)}}
+.foe.boss .fw{box-shadow:inset 0 0 0 2px #ff3b4e,0 0 12px rgba(255,40,60,.75);animation:bossGlow 1.1s ease-in-out infinite}
+@keyframes bossGlow{50%{box-shadow:inset 0 0 0 2px #ff3b4e,0 0 22px rgba(255,40,60,1)}}
+.bosst{display:block;width:max-content;margin:0 auto 2px;padding:0 7px;border-radius:6px;background:linear-gradient(#ff5466,#c4142a);color:#fff;font:900 .72em/1.5 Rubik,sans-serif;letter-spacing:.12em;box-shadow:0 0 8px rgba(255,40,60,.9)}
+.bossfx{position:fixed;inset:0;pointer-events:none;z-index:60;box-shadow:inset 0 0 0 0 rgba(255,30,50,0);animation:bossFlash .2s steps(2) 6 forwards}
+.bossfx b{position:absolute;left:50%;top:8%;transform:translateX(-50%);padding:6px 22px;border-radius:12px;background:linear-gradient(#ff4458,#b80f24);color:#fff;font:900 clamp(18px,4vw,30px)/1.3 Rubik,sans-serif;letter-spacing:.08em;white-space:nowrap;box-shadow:0 0 24px rgba(255,30,50,.9),0 4px 0 #6d0814;animation:bossIn .35s cubic-bezier(.2,1.6,.4,1) both}
+.bossfx b small{display:block;font-size:.5em;letter-spacing:.04em;opacity:.95}
+@keyframes bossFlash{0%{box-shadow:inset 0 0 120px 30px rgba(255,30,50,.75);background:rgba(255,30,50,.18)}100%{box-shadow:inset 0 0 0 0 rgba(255,30,50,0);background:transparent}}
+@keyframes bossIn{0%{transform:translateX(-50%) scale(2.2);opacity:0}100%{transform:translateX(-50%) scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.foe.boss .fw,.bossfx{animation:none}}
 .foe.tg .fw{box-shadow:inset 0 0 0 2px #26d4ff,0 0 0 3px #26d4ff,0 0 14px #26d4ff}
 .ret{position:absolute;left:50%;top:46%;width:58%;max-width:64px;transform:translate(-50%,-50%);pointer-events:none;opacity:0;z-index:3}
 .foe.tg .ret{opacity:.95;animation:ret 1.3s ease-in-out infinite}
@@ -496,6 +505,7 @@ const SND={
     gn.gain.setValueAtTime(0,t);for(const[a,b]of[[0,.12],[.17,.62]]){gn.gain.setValueAtTime(0,t+a);gn.gain.linearRampToValueAtTime(.2,t+a+.012);gn.gain.setValueAtTime(.2,t+b-.05);gn.gain.linearRampToValueAtTime(0,t+b)}
     o.connect(gn).connect(SG);o.start(t);lf.start(t);o.stop(t+.66);lf.stop(t+.66);o.onended=()=>{o.disconnect();lf.disconnect();lg.disconnect();gn.disconnect()};
     noise(.12,.05,2600,d,null,true);noise(.45,.05,2600,d+.17,null,true)},
+  boss:()=>{for(let i=0;i<3;i++){tone(196,.22,'sawtooth',.13,392,i*.26);tone(98,.24,'square',.1,196,i*.26)}noise(.5,.12,500,0)},   // BOSS 登場警報
   event:()=>{[659,880,1175,1568].forEach((f,i)=>setTimeout(()=>tone(f,.12,'square',.09),i*70));noise(.25,.12,3000)},
   tick:()=>tone(1600,.03,'square',.05),
   starUp:i=>{const b=84+i*4;[b,b+7,b+12].forEach((m,k)=>tone(mf(m),.18,'triangle',.11,0,k*.05));tone(mf(b+19),.35,'sine',.06,0,.15)},
@@ -729,7 +739,7 @@ function drawFoes(){
   const ids=new Set(list.map(f=>f.id));for(const[id,c]of cards)if(!ids.has(id)){c.remove();cards.delete(id)}
   list.forEach((f,i)=>{let c=cards.get(f.id);if(!c){c=mkCard(f.id);cards.set(f.id,c)}if(box.children[i]!==c)box.insertBefore(c,box.children[i]||null);
     c.classList.toggle('tg',!!tgt&&tgt.id===f.id&&list.filter(x=>!x.out).length>1);c.classList.toggle('out',!!f.out);
-    let nm=f.name+(f.kind==='net'&&g.over&&f.st==='ready'?'・已準備':'');const fn=c.querySelector('.fname');nm=f.kind==='ai'?shortName(nm):nm;const fk=(f.sr||0)+'|'+nm;if(fn.dataset.k!==fk){fn.dataset.k=fk;fn.innerHTML=(f.sr?starHTML(f.sr):'')+avHTML(f.name)+escH(nm)}
+    let nm=f.name+(f.kind==='net'&&g.over&&f.st==='ready'?'・已準備':'');const fn=c.querySelector('.fname');nm=f.kind==='ai'?shortName(nm):nm;const bs=f.kind==='ai'&&AIS.some(a=>a.id===f.id&&a.boss),fk=(f.sr||0)+'|'+nm+'|'+bs;if(fn.dataset.k!==fk){fn.dataset.k=fk;c.classList.toggle('boss',bs);fn.innerHTML=(f.sr?starHTML(f.sr):'')+(bs?'<span class="bosst">BOSS</span>':'')+avHTML(f.name)+escH(nm)}
     const kb=c.querySelector('.kob'),k=String(koOf(f.id,all));if(kb.textContent!==k)kb.textContent=k;kb.hidden=k==='0';
     const pb=c.querySelector('.plb'),pt=f.out&&f.pl?ordinal(f.pl):'';if(pb.textContent!==pt)pb.textContent=pt;
     const dl=(f.dl||[]).length;if(dl>c._dl&&g.running)stamp(c.querySelector('.stamp'));c._dl=dl;
@@ -769,6 +779,7 @@ function evStep(){if(g.ev&&g.t>=g.ev.end)evClear();
   if(g.evs&&g.evs.length&&g.t>=g.evs[0].t){const e=g.evs.shift(),E=EVS[e.k];g.ev={k:e.k,end:g.t+EVD};const w=document.querySelector('.well'),ck=document.querySelector('.clock');
     w.style.setProperty('--ec',E.c);ck.style.setProperty('--ec',E.c);w.classList.remove('evin');void w.offsetWidth;w.classList.add('evin');w.dataset.ev=e.k;ck.classList.add('ev');$('clockLab').textContent=E.n;SND.event();
     if(e.k==='irain'){g.queue.unshift('I','I','I','I');for(const a of AIS)if(!a.ghost)a.queue.unshift('I','I','I','I')}}}
+function bossFx(){const bs=AIS.filter(a=>a.boss);if(!bs.length)return;const e=document.createElement('div');e.className='bossfx';e.innerHTML=`<b>BOSS 登場<small>${bs.map(a=>escH(a.name)).join('・')}</small></b>`;document.body.appendChild(e);SND.boss();setTimeout(()=>e.remove(),1500)}
 function evClear(){if(!g)return;const was=g.ev;g.ev=null;const w=document.querySelector('.well'),ck=document.querySelector('.clock');if(w){delete w.dataset.ev;w.classList.remove('evin')}if(ck&&ck.classList.contains('ev')){ck.classList.remove('ev');$('clockLab').textContent=g.dig?'時間・挖掘':'時間'}}
 function bombFx(rows,cells){SND.boom(rows.length);shake=Math.max(shake,8+rows.length*2);const fire=['#ffd23f','#ff9a1f','#ff5a1f','#fff3b0','#ff3d3d'];
   for(const r of rows){for(let c=0;c<COLS;c++)for(let k=0;k<3;k++)P.push({x:c+.5,y:r+.5,vx:(Math.random()-.5)*.06,vy:-.01-Math.random()*.03,life:0,max:500+Math.random()*500,col:fire[rnd(fire.length)]})}
@@ -786,7 +797,7 @@ function startGame(mode,opt){
   g.timed=!!opt.timed;g.dig=!!opt.dig;evClear();g.evs=opt.ev&&g.timed?mkEvents(opt.seed||rnd(1e9),g.timeLeft):null;fill();if(g.dig)fillDig();let n=3;
   overlay(String(n),mode==='online'?(g.elim?'混戰開始・被 KO 就出局':'對戰開始・2 分鐘比 KO 數'):(AIS.length>1?`${AIS.length+1} 人混戰・被 KO 就出局`:g.timed?'限時 2 分鐘':'練習開始'));const cdTok=++CDTOK;setTimeout(()=>{try{aiTalkStart()}catch(e){repErr(e,'talk')}},120);
   const cdSub=$('ovP').textContent;if(ac()&&performance.now()-ACT<1000)overlay('READY',cdSub);   // 第一場：音訊裝置暖機時先顯示 READY
-  audioReady(()=>{if(cdTok!==CDTOK)return;overlay('3',cdSub);if(AC){if(MG){const t=AC.currentTime;MG.gain.cancelScheduledValues(t);MG.gain.setValueAtTime(0,t);MG.gain.setValueAtTime(musOn?.5:0,t+2)}SND.count(false,.03);SND.count(false,.73);SND.count(false,1.43);SND.whistle(2.13)}   // 3、2、1 嗶＋開始哨聲，排在音訊時間軸上
+  audioReady(()=>{if(cdTok!==CDTOK)return;overlay('3',cdSub);try{bossFx()}catch(e){repErr(e,'boss')}if(AC){if(MG){const t=AC.currentTime;MG.gain.cancelScheduledValues(t);MG.gain.setValueAtTime(0,t);MG.gain.setValueAtTime(musOn?.5:0,t+2)}SND.count(false,.03);SND.count(false,.73);SND.count(false,1.43);SND.whistle(2.13)}   // 3、2、1 嗶＋開始哨聲，排在音訊時間軸上
   cdTimer=setInterval(()=>{n--;if(n>0){overlay(String(n),'')}else{clearInterval(cdTimer);overlay(null);g.running=true;next();if(musOn)musStart();if(mode==='online')pres({st:'play',b:enc(),dl:[],out:false,pl:0,s:0,l:0,h:0})}},700);});
 }
 const soloOpt=()=>({timed:$('timed').checked,dig:$('dig').checked,bomb:$('bomb').checked,ev:$('ev').checked,foe:$('foe').value,ainum:+$('ainum').value,star:Math.min(BEST,+$('lvl').value||0)});
@@ -960,9 +971,9 @@ for(const[k,ts]of Object.entries(AITIERS))for(const[f,sh]of ts){N2B.set(f,k);N2S
 const AIMAP=new Map(AINAMES.map(x=>[x[0],x]));
 const lvIdx=lv=>Math.max(0,['ai1','ai2','ai3','ai4'].indexOf(lv));
 function shortName(name){name=String(name||'');const m=name.match(/^(.*?)( (?:II|III|IV|V))?$/);const sh=N2S.get(m[1]);return sh?sh+(m[2]||''):name}
-/* 知名度：越知名越常出現，同難度下也稍強一點（IE 除外） */
+/* 知名度：出現機率平均；同難度下知名模型稍強，最知名的 5 家以 BOSS 登場 */
 const FAME={'ChatGPT 6':3,'Claude 5.5':3,'Gemini 4':3,'Grok 4.7':3,'DeepSeek V4':3,'Copilot':2,'Llama 4':2,'Qwen 3':2,'Perplexity':2,'Cursor':2,'Kimi K2':2,'Mistral':2};
-const FAMEW=[1,1,3,6],FAMEK=[null,{ms:1,err:1},{ms:.93,err:.8},{ms:.87,err:.65}];   // 出現權重；速度、失誤倍率
+const FAMEW=[1,1,1,1],FAMEK=[null,{ms:1,err:1},{ms:.93,err:.8},{ms:.87,err:.65}];   // 出現權重；速度、失誤倍率
 function aiNames(n){const pool=AINAMES.map(x=>x[0]),out=[];while(out.length<n&&pool.length){let tot=0;for(const k of pool)tot+=FAMEW[FAME[k]||1];let r=Math.random()*tot,i=0;for(;i<pool.length-1;i++){r-=FAMEW[FAME[pool[i]]||1];if(r<0)break}out.push(pool.splice(i,1)[0])}return out}
 function baseOf(name){name=String(name||'').replace(/ (?:II|III|IV|V)$/,'');return N2B.get(name)||null}
 // 原創 Q 版頭像 v2：簡約漸層＋表情（依名稱字意設計，非官方標誌）。viewBox 0 0 64 64；漸層集中在頁面隱藏 svg 的 defs
@@ -1039,7 +1050,7 @@ function tierName(base,li,noEvo){const ts=AITIERS[base]||[[base,base]],idx=li+(n
   const i=Math.min(idx,last),over=Math.max(0,idx-Math.max(last,li));return ts[i][0]+(over?' '+ROM[Math.min(4,over)]:'')}
 function evoApply(a,base,li){const st=evoSteps(base),eff=Math.min(3,li+st),extra=Math.max(0,li+st-3);a.base=base;a.li=li;if(base==='IE 11')a.next+=2200;   // IE：開局先載入一下
   if(st){a.cfg=platCfg({...AIL['ai'+(eff+1)]});if(extra)a.cfg={...a.cfg,ms:a.cfg.ms*Math.pow(.9,extra),err:a.cfg.err*Math.pow(.7,extra)};a.sr=Math.min(5,AISTAR['ai'+(eff+1)]+(extra?1:0))}
-  {const fk=FAMEK[FAME[base]||1];a.cfg={...a.cfg,ms:a.cfg.ms*fk.ms,err:a.cfg.err*fk.err}}return a}   // 知名模型同難度稍強
+  {const fk=FAMEK[FAME[base]||1];a.cfg={...a.cfg,ms:a.cfg.ms*fk.ms,err:a.cfg.err*fk.err};a.boss=FAME[base]===3}return a}   // 知名模型同難度稍強
 function evoAfter(sorted,mine){if(g.mode!=='solo'||!g.timed||!mine)return'';const ev=aiEvo(),msg=[];
   for(const a of AIS){if(!a.base||a.ghost)continue;const r=sorted.find(x=>x.id===a.id);if(!r||r.place<=mine.place)continue;const t0=Math.floor((ev[a.base]||0)/5);ev[a.base]=(ev[a.base]||0)+1;const t1=Math.floor(ev[a.base]/5);
     if(t1>t0){lsSet('bb-aievo-'+PLAT,JSON.stringify(ev));msg.push(`${a.name} 被你打敗 ${ev[a.base]} 次，升級成 ${tierName(a.base,a.li||0)}！`)}}
