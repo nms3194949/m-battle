@@ -1073,7 +1073,7 @@ function showResult(){
   const tb=$('resBody');tb.textContent='';
   sorted.forEach((r,i)=>{const tr=document.createElement('tr');if(r.me)tr.className='me';if(r.place===1)tr.classList.add('first');
     const same=i>0&&sorted[i-1].place===r.place;
-    [same?'同':'第'+r.place,r.name+(r.out?'・出局':''),r.ko,r.lines,r.h].forEach((v,j)=>{const td=document.createElement('td');if(j===1)td.innerHTML=(r.sr?starHTML(r.sr):'')+avHTML(r.name)+escH(v);else td.textContent=v;tr.appendChild(td)});tb.appendChild(tr)});
+    [same?'同':'第'+r.place,r.name+(r.out?'・出局':''),r.ko,r.lines,r.h].forEach((v,j)=>{const td=document.createElement('td');if(j===1)td.innerHTML=avHTML(r.name)+escH(v);else td.textContent=v;tr.appendChild(td)});tb.appendChild(tr)});
   try{rankAfter(sorted,mine)}catch(e){console.error(e)}
   let evoMsg='';try{evoMsg=evoAfter(sorted,mine)}catch(e){console.error(e)}
   try{const q=$('resQuote');q.hidden=true;const ais=sorted.filter(r=>!r.me&&baseOf(r.name));
@@ -1081,7 +1081,7 @@ function showResult(){
       if(line){q.innerHTML=avHTML(pick.name)+`<div class="rq"><b>${escH(pick.name)}</b>${escH(line)}</div>`;q.hidden=false}
       for(const r of ais)bubble(r.id,pickLine(baseOf(r.name),r.place<mine.place?'w':'l'),4000)}}catch(e){console.error(e)}
   $('resSub').textContent=solo1?`被 KO ${g.dl.length} 次・分數 ${g.score}`:t;if(evoMsg){const u=document.createElement('span');u.className='evomsg';u.innerHTML=evoMsg;$('resSub').appendChild(u)}if(g.starUp){const u=document.createElement('span');u.className='starup';u.innerHTML='升星！ '+starHTML(g.starUp);$('resSub').appendChild(u);g.starUp=0}{const rb=$('resRev'),lost=!!mine&&mine.place>1,kid=lost&&(g.dl||[]).filter(x=>x&&x!=='-').pop();let ka=kid&&AIS.find(a=>a.id===kid);
-    if(!ka&&mine&&mine.place>1){const w=sorted.find(r=>!r.me&&r.place<mine.place&&AIS.some(a=>a.id===r.id));if(w)ka=AIS.find(a=>a.id===w.id)}  // 沒被 KO 但輸了：向贏過你的對手復仇rb.hidden=true;REV=null;
+    if(!ka&&mine&&mine.place>1){const w=sorted.find(r=>!r.me&&r.place<mine.place&&AIS.some(a=>a.id===r.id));if(w)ka=AIS.find(a=>a.id===w.id)}rb.hidden=true;REV=null;   // 沒被 KO 但輸了：向贏過你的對手復仇
     if(ka&&(ka.gh&&ka.gh.rec||AIL[ka.lv])){REV={name:ka.name,gh:ka.gh&&ka.gh.rec?ka.gh:null,lv:ka.lv,base:ka.base};rb.textContent=`向 ${ka.name} 復仇`;rb.hidden=false}}
   $('res').hidden=false;
 }
