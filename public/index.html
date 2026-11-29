@@ -293,6 +293,7 @@ body[data-ctl=buttons] .gz{display:none}body:not([data-ctl=buttons]) .pad,body:n
 .rk.g6::after,.rk.g7::after,.rk.g8::after,.rk.g9::after,.rk.g10::after{content:'✦';position:absolute;right:-.35em;top:-.45em;font-size:.65em;color:#fff;-webkit-text-stroke:0;text-shadow:0 0 6px #fff,0 0 10px var(--gl);animation:stTw 1.6s ease-in-out infinite}
 .rk.g9::before,.rk.g10::before{content:'✦';position:absolute;left:-.3em;bottom:-.35em;font-size:.5em;color:#fff;-webkit-text-stroke:0;text-shadow:0 0 6px #fff;animation:stTw 1.6s ease-in-out .8s infinite}
 .rk{position:relative}
+.evomsg{display:block;margin-top:6px;font:900 14px/1.4 Rubik,sans-serif;color:#7a2bd9;animation:ctaBounce 1s ease-in-out 3}
 </style>
 </head>
 <body>
@@ -749,8 +750,8 @@ function fillDig(){for(let r=ROWS-DIGROWS;r<ROWS;r++){g.board[r]=gRow(g)}}
 function startGame(mode,opt){
   opt=opt||{};BOMB=opt.bomb!==false;closeMenu();musStop();clearInterval(cdTimer);for(const id of['clabel'])$(id).classList.add('fade');$('clockLab').textContent=opt.dig?'時間・挖掘':'時間';try{document.querySelector('.hud').scrollIntoView({behavior:'smooth',block:'start'})}catch(_){}setPhase('');
   reset(mode);AIS=[];netAIs=new Map();clearCards();g.rec=[];g.recStop=false;g.kb=0;g.tc=0;g.target=null;g.dl=[];g.out=false;g.pl=0;g.lastHit=null;
-  if(mode==='solo'&&opt.foe==='ghost'){const n=Math.max(1,Math.min(5,opt.ainum|0||1)),gl=opt.ghosts||[],aiNm=aiNames(5);for(let i=1;i<=n;i++){const gh=gl[i-1],gs=gh?starsOf(gh.apm):(opt.star||Math.min(myStars(),BEST)),lv=STARLV[gs]||'ai2';AIS.push(Object.assign(aiMake('ai'+i,lv,!!opt.dig,gh?gh.name+(gh.tag?'#'+gh.tag:'')+(gh.pl==='m'?'M':''):aiNm[i-1],gh?gh.rec:null,gs),{gh:gh||null,lv}))}opt.timed=true}
-  if(mode==='solo'&&AIL[opt.foe]){const n=Math.max(1,Math.min(5,opt.ainum|0||1));const nm=aiNames(n);for(let i=1;i<=n;i++)AIS.push(Object.assign(aiMake('ai'+i,opt.foe,!!opt.dig,nm[i-1]),{lv:opt.foe}));opt.timed=true}
+  if(mode==='solo'&&opt.foe==='ghost'){const n=Math.max(1,Math.min(5,opt.ainum|0||1)),gl=opt.ghosts||[],aiNm=aiNames(5);for(let i=1;i<=n;i++){const gh=gl[i-1],gs=gh?starsOf(gh.apm):(opt.star||Math.min(myStars(),BEST)),lv=STARLV[gs]||'ai2';AIS.push(Object.assign(aiMake('ai'+i,lv,!!opt.dig,gh?gh.name+(gh.tag?'#'+gh.tag:'')+(gh.pl==='m'?'M':''):evoName(aiNm[i-1]),gh?gh.rec:null,gs),{gh:gh||null,lv}))}opt.timed=true}
+  if(mode==='solo'&&AIL[opt.foe]){const n=Math.max(1,Math.min(5,opt.ainum|0||1));const nm=opt.revBase&&n===1?[opt.revBase]:aiNames(n);for(let i=1;i<=n;i++)AIS.push(evoApply(Object.assign(aiMake('ai'+i,opt.foe,!!opt.dig,evoName(nm[i-1])),{lv:opt.foe}),nm[i-1]));opt.timed=true}
   if(mode==='online'){g.aiHost=opt.host||null;const ro=opt.ais||[];if(me&&me===g.aiHost)for(const r of ro)AIS.push(Object.assign(aiMake(r.id,r.lv,!!opt.dig,r.name,(hostGhosts[r.id]||{}).rec,r.sr),{gh:hostGhosts[r.id]||null,lv:r.lv}));else for(const r of ro)netAIs.set(r.id,{sr:r.sr||2,name:r.name,b:'',dl:[],out:false,pl:0,l:0,h:0,lq:0,cb:0})}
   g.elim=(1+(mode==='solo'?AIS.length:Math.max(1,(opt.humans||2)-1)+(opt.ais||[]).length))>2;
   g.timed=!!opt.timed;g.dig=!!opt.dig;evClear();g.evs=opt.ev&&g.timed?mkEvents(opt.seed||rnd(1e9),g.timeLeft):null;fill();if(g.dig)fillDig();let n=3;
@@ -879,10 +880,23 @@ function starHTML(n,c){n=Math.max(1,Math.min(5,n|0||1));return `<span class="sta
 function escH(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function showMyStar(){const e=$('myStar');if(e)e.innerHTML=starHTML(myStars(),1)}
 /* AI 對手隨機用大模型名稱命名（頭像為自製色塊＋字母，非官方標誌） */
-const AINAMES=[['ChatGPT','#10a37f','G'],['Claude','#d97757','C'],['Gemini','#4b7bff','G'],['Grok','#2b2b2b','X'],['DeepSeek','#4d6bfe','D'],['Llama','#0a66ff','L'],['Qwen','#6a5cff','Q'],['Mistral','#ff7a00','M'],['Copilot','#1f9de0','C'],['Kimi','#151515','K'],['Perplexity','#1aa7b8','P'],['豆包','#3d7bff','豆'],['文心','#2f6bff','文'],['智譜','#3b5bdb','智']];
-const AIMAP=new Map(AINAMES.map(x=>[x[0],x]));
+const AINAMES=[   // 知名大模型（文字＋影片生成），名稱用英文；頭像是自製色塊，非官方標誌
+  ['ChatGPT 6','#10a37f','G'],['Claude 5.5','#d97757','C'],['Gemini 4','#4b7bff','G'],['Grok 4.7','#2b2b2b','X'],['DeepSeek V4','#4d6bfe','D'],['Qwen 3','#6a5cff','Q'],
+  ['Llama 4','#0a66ff','L'],['Mistral','#ff7a00','M'],['Copilot','#1f9de0','C'],['Kimi K2','#151515','K'],['GLM 5','#3b5bdb','Z'],['ERNIE 5','#2f6bff','E'],['Doubao','#3d7bff','D'],['MiniMax','#e8364a','M'],
+  ['Veo 3.1','#34a853','V'],['Kling 3','#00b39b','K'],['Seedance 2','#ff4f8b','S'],['Runway 4.5','#111111','R'],['Hailuo 2.3','#ff6a3d','H'],['Luma Ray 3','#7b5cff','L'],['Pika','#ff9f1a','P']];
+const AIMAP=new Map(AINAMES.map(x=>[x[0],x])),ROM=['','II','III','IV','V'];
 function aiNames(n){const a=AINAMES.map(x=>x[0]);for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,n)}
-function avHTML(name){const m=AIMAP.get(name);return m?`<span class="av" style="--c:${m[1]}">${m[2]}</span>`:''}
+function baseOf(name){name=String(name||'');for(const k of AIMAP.keys())if(name===k||name.startsWith(k+' '))return k;return null}
+function avHTML(name){const m=AIMAP.get(baseOf(name));return m?`<span class="av" style="--c:${m[1]}">${m[2]}</span>`:''}
+/* 版本進化：同一個 AI 被你打敗 5 次就升一版（名稱加羅馬數字，最多 V），變得更快更準 */
+function aiEvo(){try{return JSON.parse(lsGet('bb-aievo-'+PLAT)||'{}')}catch(_){return{}}}
+function evoTier(base){const n=(aiEvo()[base]||0);return Math.min(4,Math.floor(n/5))}
+function evoName(base){const t=evoTier(base);return base+(t?' '+ROM[t]:'')}
+function evoApply(a,base){const t=evoTier(base);a.base=base;a.tier=t;if(t){a.cfg={...a.cfg,ms:a.cfg.ms*Math.pow(.88,t),err:a.cfg.err*Math.pow(.7,t)};a.sr=Math.min(5,(a.sr||2)+Math.floor((t+1)/2))}return a}
+function evoAfter(sorted,mine){if(g.mode!=='solo'||!g.timed||!mine)return'';const ev=aiEvo(),msg=[];
+  for(const a of AIS){if(!a.base)continue;const r=sorted.find(x=>x.id===a.id);if(!r||r.place<=mine.place)continue;const t0=Math.min(4,Math.floor((ev[a.base]||0)/5));ev[a.base]=(ev[a.base]||0)+1;const t1=Math.min(4,Math.floor(ev[a.base]/5));
+    if(t1>t0)msg.push(`${a.name} 被你打敗 ${ev[a.base]} 次，進化成 ${a.base} ${ROM[t1]}！`)}
+  lsSet('bb-aievo-'+PLAT,JSON.stringify(ev));return msg.join('<br>')}
 const AIL={ai1:{ms:1150,err:.28,name:'AI・簡單',short:'簡單'},ai2:{ms:720,err:.1,name:'AI・普通',short:'普通'},ai3:{ms:430,err:.03,name:'AI・困難',short:'困難'},ai4:{ms:240,err:0,name:'AI・地獄',short:'地獄'}};
 const emptyB=()=>Array.from({length:ROWS},()=>Array(COLS).fill(0));
 function aiMake(id,lv,dig,name,rec,sr){const cfg=AIL[lv]||AIL.ai2;const a={sr:sr||AISTAR[lv]||2,ghost:parseRec(rec),gi:0,clock:0,id,name:name||cfg.name,cfg,board:emptyB(),queue:[],incoming:[],combo:-1,b2b:false,lines:0,sent:0,dl:[],out:false,pl:0,next:900+rnd(900),resp:0,dig,target:null,rt:0,lastHit:null,lb:null,lq:0,cb:0};
@@ -965,9 +979,10 @@ function showResult(){
     const same=i>0&&sorted[i-1].place===r.place;
     [same?'同':'第'+r.place,r.name+(r.out?'・出局':''),r.ko,r.lines,r.h].forEach((v,j)=>{const td=document.createElement('td');if(j===1)td.innerHTML=(r.sr?starHTML(r.sr):'')+avHTML(r.name)+escH(v);else td.textContent=v;tr.appendChild(td)});tb.appendChild(tr)});
   try{rankAfter(sorted,mine)}catch(e){console.error(e)}
-  $('resSub').textContent=solo1?`被 KO ${g.dl.length} 次・分數 ${g.score}`:t;if(g.starUp){const u=document.createElement('span');u.className='starup';u.innerHTML='升星！ '+starHTML(g.starUp);$('resSub').appendChild(u);g.starUp=0}{const rb=$('resRev'),lost=!!mine&&mine.place>1,kid=lost&&(g.dl||[]).filter(x=>x&&x!=='-').pop();let ka=kid&&AIS.find(a=>a.id===kid);
+  let evoMsg='';try{evoMsg=evoAfter(sorted,mine)}catch(e){console.error(e)}
+  $('resSub').textContent=solo1?`被 KO ${g.dl.length} 次・分數 ${g.score}`:t;if(evoMsg){const u=document.createElement('span');u.className='evomsg';u.innerHTML=evoMsg;$('resSub').appendChild(u)}if(g.starUp){const u=document.createElement('span');u.className='starup';u.innerHTML='升星！ '+starHTML(g.starUp);$('resSub').appendChild(u);g.starUp=0}{const rb=$('resRev'),lost=!!mine&&mine.place>1,kid=lost&&(g.dl||[]).filter(x=>x&&x!=='-').pop();let ka=kid&&AIS.find(a=>a.id===kid);
     if(!ka&&mine&&mine.place>1){const w=sorted.find(r=>!r.me&&r.place<mine.place&&AIS.some(a=>a.id===r.id));if(w)ka=AIS.find(a=>a.id===w.id)}  // 沒被 KO 但輸了：向贏過你的對手復仇rb.hidden=true;REV=null;
-    if(ka&&(ka.gh&&ka.gh.rec||AIL[ka.lv])){REV={name:ka.name,gh:ka.gh&&ka.gh.rec?ka.gh:null,lv:ka.lv};rb.textContent=`向 ${ka.name} 復仇`;rb.hidden=false}}
+    if(ka&&(ka.gh&&ka.gh.rec||AIL[ka.lv])){REV={name:ka.name,gh:ka.gh&&ka.gh.rec?ka.gh:null,lv:ka.lv,base:ka.base};rb.textContent=`向 ${ka.name} 復仇`;rb.hidden=false}}
   $('res').hidden=false;
 }
 function win(msg){if(!g.running)return;g.running=false;g.over=true;g.cur=null;musStop();setPhase('');wins++;SND.win();pres({st:'idle',w:wins});overlay('你贏了',msg||'按「準備」再來一場')}
@@ -1191,7 +1206,7 @@ if(!SRV){$('optGhost').remove()}
 $('bLeave').onclick=async()=>{await leaveRoom();st('已離開房間。');syncMenu()};
 let REV=null;
 $('resRev').onclick=()=>{const r=REV;if(!r)return;$('res').hidden=true;const o={...soloOpt(),timed:true,ainum:1,star:0};
-  if(r.gh){o.foe='ghost';o.ghosts=[r.gh]}else{o.foe=r.lv}startGame('solo',o)};
+  if(r.gh){o.foe='ghost';o.ghosts=[r.gh]}else{o.foe=r.lv;o.revBase=r.base}startGame('solo',o)};
 $('resOk').onclick=()=>{$('res').hidden=true;openMenu(g.mode==='online'&&M?'room':'solo',$('resSub').textContent)};
 $('nick').addEventListener('change',()=>{try{localStorage.setItem('bb-nick',nick())}catch(_){}if(M)pres({n:nick(),tg:TAG,pl:PLAT,sr:myStars()});if(LB)LB.presence({n:nick()}).catch(()=>{})});
 $('nick').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
