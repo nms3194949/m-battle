@@ -122,8 +122,9 @@ select{font:800 16px Rubik,sans-serif;min-height:44px;border:3px solid var(--lin
 .combo span{display:block;font:400 clamp(16px,4.6vw,26px)/1 "Lilita One",Rubik,sans-serif;color:#c8f3ff;-webkit-text-stroke:4px #0b1b3a;paint-order:stroke fill;letter-spacing:.04em;transform:rotate(-4deg)}
 .combo.on{animation:combo 1.5s ease-out}
 /* 自己的 COMBO 移到盤面左側（暫存欄上），不遮盤面 */
-#combo{left:auto;right:calc(100% + 4px);top:auto;bottom:30%;width:var(--pod,80px);display:flex;flex-direction:column;align-items:center;z-index:7}
-#combo b{font-size:clamp(28px,8vw,58px);-webkit-text-stroke:5px #0b1b3a}#combo span{font-size:clamp(10px,2.8vw,19px);-webkit-text-stroke:3px #0b1b3a;white-space:nowrap}
+#combo{top:24%;z-index:7}#combo.on{animation-duration:.9s}
+#combo b{font-size:clamp(30px,8vw,52px);-webkit-text-stroke:5px #0b1b3a;text-shadow:0 3px 0 #0b1b3a}
+#combo span{font-size:clamp(12px,3.2vw,19px);-webkit-text-stroke:3px #0b1b3a;white-space:nowrap}
 @keyframes combo{0%{opacity:0;transform:scale(.3)}12%{opacity:1;transform:scale(1.22)}22%{transform:scale(1)}55%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
 .combo.sm b{font-size:clamp(24px,6vw,40px);-webkit-text-stroke:5px #0b1b3a}.combo.sm span{font-size:clamp(9px,2.4vw,14px);-webkit-text-stroke:3px #0b1b3a}
 .clabel{position:absolute;right:-16px;bottom:-14px;font:400 clamp(20px,5.4vw,30px)/.92 "Lilita One",Rubik,sans-serif;color:#8dff3a;-webkit-text-stroke:6px #0f2008;paint-order:stroke fill;text-align:right;transform:rotate(-7deg);transform-origin:right bottom;pointer-events:none;white-space:pre-line;z-index:3;transition:opacity .6s}
@@ -276,7 +277,7 @@ body[data-ctl=buttons] .gz{display:none}body:not([data-ctl=buttons]) .pad,body:n
 .pfin{display:flex;gap:6px;margin:12px 0 4px}.pfin input{flex:1;min-width:0;font:700 15px ui-monospace,monospace;padding:8px;border:3px solid #16181d;border-radius:10px}
 .pfmsg{min-height:1.2em;font-size:13px;text-align:center;color:#a0262f;margin:4px 0 8px}
 .av{display:inline-block;width:1.7em;height:1.7em;margin-right:.3em;vertical-align:middle;position:relative;top:-.06em;flex:none}.av svg{width:100%;height:100%;display:block}
-.foe{position:relative}.bub{position:absolute;left:50%;top:6%;transform:translate(-50%,-8px) scale(.6);opacity:0;z-index:9;max-width:150%;width:max-content;padding:6px 10px;background:#fff;color:#16181d;border:2.5px solid #16181d;border-radius:12px;font:900 12px/1.35 Rubik,sans-serif;text-align:center;box-shadow:0 3px 0 #16181d;pointer-events:none;transition:transform .25s cubic-bezier(.2,1.6,.4,1),opacity .2s}
+.foe{position:relative}.bub{position:absolute;left:50%;top:38%;transform:translate(-50%,-8px) scale(.6);opacity:0;z-index:9;max-width:150%;width:max-content;padding:6px 10px;background:#fff;color:#16181d;border:2.5px solid #16181d;border-radius:12px;font:900 12px/1.35 Rubik,sans-serif;text-align:center;box-shadow:0 3px 0 #16181d;pointer-events:none;transition:transform .25s cubic-bezier(.2,1.6,.4,1),opacity .2s}
 .bub::after{content:'';position:absolute;left:50%;bottom:-9px;margin-left:-7px;border:7px solid transparent;border-top-color:#16181d;border-bottom:0}
 .bub.on{opacity:1;transform:translate(-50%,0) scale(1)}.foes.many .bub{font-size:10px;padding:4px 6px;left:-2px;right:-2px;width:auto;max-width:none;transform:translateY(-8px) scale(.6)}.foes.many .bub.on{transform:none}
 .rquote{display:flex;align-items:center;gap:8px;justify-content:center;margin:2px auto 8px;max-width:92%}.rquote .av{width:44px;height:44px;margin:0;top:0}
