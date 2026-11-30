@@ -106,6 +106,10 @@ main{max-width:980px;margin:0 auto;padding:0 max(2vw,8px) 40px}
 .plb{position:absolute;inset:0;display:none;place-items:center;font:400 clamp(18px,5vw,36px)/1 "Lilita One",Rubik,sans-serif;color:#fff;-webkit-text-stroke:5px #0b3a8a;paint-order:stroke fill;z-index:5;background:radial-gradient(circle,rgba(40,130,255,.75) 0 34%,rgba(40,130,255,0) 36%)}
 .foe.out{cursor:default}.foe.out .plb{display:grid}
 .fname{font-weight:900;font-size:clamp(10px,2.6vw,13px);color:#fff;margin-top:4px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+.lnb{position:absolute;left:-7px;bottom:-7px;height:24px;padding:0 7px 0 6px;border-radius:12px;background:linear-gradient(#5fe06a,#22a83a);border:2px solid #fff;box-shadow:0 0 0 2px var(--line);color:#fff;font:400 14px/20px "Lilita One",Rubik,sans-serif;z-index:6;white-space:nowrap;-webkit-text-stroke:2px #0f3a14;paint-order:stroke fill}
+.lnb b{font-weight:400;margin-right:1px}.lnb i{font-style:normal;font-size:.8em}
+.lnb.up{animation:lnUp .35s cubic-bezier(.3,1.7,.5,1)}@keyframes lnUp{0%{transform:scale(1.35)}100%{transform:scale(1)}}
+.foes.multi .lnb{height:18px;font-size:11px;line-height:14px;left:-5px;bottom:-5px;border-radius:9px;padding:0 5px}@media(max-width:819px){.foes.multi .lnb i{display:none}.foes.multi .lnb{padding:0 4px;min-width:18px;text-align:center}}
 .foes.multi .kob{min-width:18px;height:18px;font-size:11px;line-height:14px;right:-5px;bottom:-5px;border-radius:9px}
 @media(max-width:600px){.foes.multi .clabel.sm{display:none}}
 .foes.multi .stamp.sm{font-size:clamp(16px,4.6vw,32px);-webkit-text-stroke:4px #2a0508}
@@ -762,7 +766,7 @@ function mini(c,list,dim){
 const cards=new Map();
 const RET='<svg class="ret" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="13" fill="none" stroke="#0b1b3a" stroke-width="7"/><circle cx="20" cy="20" r="13" fill="none" stroke="#26d4ff" stroke-width="3.5"/><path d="M20 2v10M20 28v10M2 20h10M28 20h10" stroke="#0b1b3a" stroke-width="7" stroke-linecap="round"/><path d="M20 2v10M20 28v10M2 20h10M28 20h10" stroke="#26d4ff" stroke-width="3.5" stroke-linecap="round"/><circle cx="20" cy="20" r="3" fill="#26d4ff"/></svg>';
 function clearCards(){cards.clear();const b=$('foes');if(b)b.textContent=''}
-function mkCard(id){const c=document.createElement('div');c.className='foe';c.innerHTML='<div class="fw"><canvas></canvas>'+RET+'<div class="kob">0</div><div class="plb"></div><div class="stamp sm">K.O.</div><div class="clabel sm fade"></div><div class="combo sm"><b></b><span>COMBO!</span></div><div class="oppempty" hidden></div></div><div class="fname"></div>';
+function mkCard(id){const c=document.createElement('div');c.className='foe';c.innerHTML='<div class="fw"><canvas></canvas>'+RET+'<div class="kob">0</div><div class="lnb" hidden><b>0</b><i>行</i></div><div class="plb"></div><div class="stamp sm">K.O.</div><div class="clabel sm fade"></div><div class="combo sm"><b></b><span>COMBO!</span></div><div class="oppempty" hidden></div></div><div class="fname"></div>';
   c.addEventListener('click',()=>setTarget(id));c._cv=c.querySelector('canvas');c._dl=0;c._lq=null;return c}
 function cardCv(id){const c=cards.get(id);return c?c._cv:($('foes')||cv)}
 function drawFoes(){
@@ -770,7 +774,7 @@ function drawFoes(){
   const cls='foes '+(n<=1?'one':'multi')+(n===2?' two':'')+(n===3?' three':'')+(n>=3?' many':'');if(box.className!==cls){box.className=cls;for(const c of cards.values())c._cv._key=null}
   const tgt=g.running&&!g.out?curTarget(list):null;
   if(!n){let e=cards.get('_empty');if(!e){clearCards();e=mkCard('_empty');cards.set('_empty',e);box.appendChild(e)}
-    const t=M?'等待對手進房…':'單人練習中',oe=e.querySelector('.oppempty');if(oe.textContent!==t)oe.textContent=t;oe.hidden=false;e.querySelector('.kob').hidden=true;{const fn=e.querySelector('.fname');fn.dataset.k='';fn.textContent='—'}
+    const t=M?'等待對手進房…':'單人練習中',oe=e.querySelector('.oppempty');if(oe.textContent!==t)oe.textContent=t;oe.hidden=false;e.querySelector('.kob').hidden=true;e.querySelector('.lnb').hidden=true;{const fn=e.querySelector('.fname');fn.dataset.k='';fn.textContent='—'}
     const c=e._cv;if(fit(c)||c._key!=='e'){c._key='e';const x=c.getContext('2d');x.drawImage(tiles(c.width,c.height,c.width/COLS),0,0)}return}
   if(cards.has('_empty')){cards.get('_empty').remove();cards.delete('_empty')}
   const ids=new Set(list.map(f=>f.id));for(const[id,c]of cards)if(!ids.has(id)){c.remove();cards.delete(id)}
@@ -778,6 +782,7 @@ function drawFoes(){
     c.classList.toggle('tg',!!tgt&&tgt.id===f.id&&list.filter(x=>!x.out).length>1);c.classList.toggle('out',!!f.out);
     let nm=f.name+(f.kind==='net'&&g.over&&f.st==='ready'?'・已準備':'');const fn=c.querySelector('.fname');nm=f.kind==='ai'?shortName(nm):nm;const bs=f.kind==='ai'&&AIS.some(a=>a.id===f.id&&a.boss),fk=(f.sr||0)+'|'+nm+'|'+bs;if(fn.dataset.k!==fk){fn.dataset.k=fk;c.classList.toggle('boss',bs);fn.innerHTML=(f.sr?starHTML(f.sr):'')+(bs?'<span class="bosst">BOSS</span>':'')+avHTML(f.name)+escH(nm)}
     const kb=c.querySelector('.kob'),k=String(koOf(f.id,all));if(kb.textContent!==k)kb.textContent=k;kb.hidden=k==='0';
+    {const lb=c.querySelector('.lnb'),lv=String(f.l|0);if(lb._v!==lv){if(lb._v!=null&&+lv>+lb._v){lb.classList.remove('up');void lb.offsetWidth;lb.classList.add('up')}lb._v=lv;lb.firstChild.textContent=lv}lb.hidden=!(g.running||g.over)||f.kind==='net'&&!g.running&&!g.over}   // 對手消行數
     const pb=c.querySelector('.plb'),pt=f.out&&f.pl?ordinal(f.pl):'';if(pb.textContent!==pt)pb.textContent=pt;
     const dl=(f.dl||[]).length;if(dl>c._dl&&g.running)stamp(c.querySelector('.stamp'));c._dl=dl;
     if(f.lq!==c._lq){if(c._lq!==null&&typeof f.lb==='string'&&g.running){const parts=f.lb.slice(0,40).split('|'),b2b=parts[0]==='B2B';if(b2b)parts.shift();const txt=parts.slice(1).join(' ').replace(/\n/g,' ').replace(/[^A-Za-z\- ]/g,'').trim();
