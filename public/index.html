@@ -69,12 +69,12 @@ main{max-width:980px;margin:0 auto;padding:0 max(2vw,8px) 40px}
 @keyframes stBump{0%{transform:scale(1.35)}100%{transform:scale(1)}}
 .well{position:relative;display:flex;gap:3px;background:#0e0f12;border:2px solid #0e0f12;border-radius:12px;padding:3px;box-shadow:inset 0 0 0 2px #4a4f5a}
 #cv{display:block;width:var(--cvw);min-width:128px;aspect-ratio:1/2;border-radius:6px}
-.zbar{width:8px;background:#2a2d34;border-radius:5px;position:relative;overflow:hidden;cursor:pointer;flex:none}
-.zbar i{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(#c9b6ff,#7c4dff);transition:height .25s}
-.zbar.ready i{animation:zReady 1s ease-in-out infinite}.zbar.ready{box-shadow:0 0 8px rgba(160,120,255,.9)}
+.zbar{position:relative;flex:none;height:clamp(16px,4vw,22px);margin-top:5px;border-radius:9px;background:#1b1d22;box-shadow:inset 0 0 0 2px #0e0f12;overflow:hidden;cursor:pointer}   /* 爆發氣條：放在左欄最下面，不貼盤面 */
+.zbar i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#7c4dff,#c9b6ff);transition:width .25s;border-radius:9px}
+.zbar b{position:absolute;inset:0;display:grid;place-items:center;font:900 clamp(9px,2.4vw,12px)/1 Rubik,sans-serif;color:#e6dcff;-webkit-text-stroke:2.5px #2a1060;paint-order:stroke fill;letter-spacing:.08em}
+.zbar.ready{box-shadow:inset 0 0 0 2px #2a1060,0 0 10px rgba(160,120,255,.95)}.zbar.ready i{animation:zReady 1s ease-in-out infinite}
 @keyframes zReady{50%{filter:brightness(1.5)}}
-.zbar b{display:none}.zbar[hidden]{display:none}
-@media(pointer:coarse){.zbar{width:12px}}
+.zbar[hidden]{display:none}
 .well.zburst{box-shadow:inset 0 0 0 2px #b79bff,0 0 22px rgba(140,100,255,.9);background:#1a1030}
 .well.zburst #cv{filter:hue-rotate(-20deg) saturate(.85) brightness(1.05)}
 .ztimer{position:absolute;left:50%;top:14%;transform:translateX(-50%);z-index:7;pointer-events:none;text-align:center;font:400 clamp(22px,6vw,36px)/1 "Lilita One",Rubik,sans-serif;color:#e6dcff;-webkit-text-stroke:5px #2a1060;paint-order:stroke fill}
@@ -397,9 +397,9 @@ body[data-ctl=buttons] .gz{display:none}body:not([data-ctl=buttons]) .pad,body:n
           <div class="st-lv">等級<span id="sLv">1</span></div>
           <div class="st-wn">勝場<span id="sWins">0</span></div>
         </div>
+        <div class="zbar" id="zbar" role="button" tabindex="-1" title="爆發：消行集氣，滿一半以上按 F（手機點這條）啟動"><i id="zfill"></i><b id="zt">爆發</b></div>
       </div>
       <div class="well">
-        <div class="zbar" id="zbar" role="button" tabindex="-1" title="爆發時間：消行集氣，滿一半以上按 F（手機點這條）啟動"><i id="zfill"></i><b id="zt"></b></div>
         <canvas id="cv"></canvas>
         <div class="meter" title="即將收到的垃圾行"><i id="meter" style="height:0"></i></div>
         <div class="pop" id="pop"></div>
@@ -604,7 +604,7 @@ function fullOwn(){const f=[];for(let r=0;r<ROWS;r++)if(g.board[r].every(v=>v)&&
 /* ---------- 爆發時間（Zone）：消行集氣，按 F 停止時間；期間消掉的行疊在底部，結束一次送出 ---------- */
 const ZGAIN=7,ZMIN=50,ZDUR=8000;let ZON=false;   // ZON：選單「爆發」開關
 function zoneOn(){return !!(g&&g.zone)}
-function zoneUI(){const z=g.zm||0;$('zfill').style.height=z+'%';$('zbar').classList.toggle('ready',z>=ZMIN&&!g.zone&&g.running)}
+function zoneUI(){const z=g.zm||0;$('zfill').style.width=z+'%';const rd=z>=ZMIN&&!g.zone&&g.running;$('zbar').classList.toggle('ready',rd);$('zt').textContent=rd?(matchMedia('(pointer:coarse)').matches?'點我爆發':'按 F 爆發'):'爆發'}
 function zoneStart(){if(!ZON||!g.running||g.out||g.zone||(g.zm||0)<ZMIN||g.respawn>0)return;g.zone={t:0,dur:ZDUR*g.zm/100,n:0};g.zm=0;zoneUI();
   document.querySelector('.well').classList.add('zburst');let t=document.getElementById('ztimer');if(!t){t=document.createElement('div');t.id='ztimer';t.className='ztimer';document.querySelector('.well').appendChild(t)}t.hidden=false;
   SND.zoneIn();if(g.mode==='online')pres({z:1})}
