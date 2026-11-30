@@ -468,7 +468,7 @@ let AC=null,SG=null,MG=null,sfxOn=true,musOn=true;
 try{sfxOn=localStorage.getItem('bb-sfx')!=='0';musOn=localStorage.getItem('bb-mus')!=='0'}catch(_){}
 let ACT=0;function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();SG=AC.createGain();SG.gain.value=sfxOn?.9:0;{const cp=AC.createDynamicsCompressor();cp.threshold.value=-14;cp.knee.value=10;cp.ratio.value=4;cp.attack.value=.003;cp.release.value=.15;SG.connect(cp).connect(AC.destination)}MG=AC.createGain();MG.gain.value=musOn?.5:0;MG.connect(AC.destination);ACT=performance.now();try{const ka=AC.createOscillator(),kg=AC.createGain();kg.gain.value=.0002;ka.frequency.value=30;ka.connect(kg).connect(AC.destination);ka.start()}catch(_){}}catch(_){AC=null}}if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});return AC}
 addEventListener('pointerdown',()=>{ac();musMenuOn()});addEventListener('keydown',()=>{ac();musMenuOn()});addEventListener('click',musMenuOn);addEventListener('touchend',()=>{ac();musMenuOn()},{passive:true});
-function tone(f,dur,type,vol,to,delay,dest){if(!AC)return;const t=AC.currentTime+(delay||0),o=AC.createOscillator(),gn=AC.createGain();o.type=type||'square';o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+dur);gn.gain.setValueAtTime(0,t);gn.gain.linearRampToValueAtTime(vol,t+.005);gn.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(gn).connect(dest||SG);o.onended=()=>{o.disconnect();gn.disconnect()};o.start(t);o.stop(t+dur+.02)}
+function tone(f,dur,type,vol,to,delay,dest){if(!isFinite(f)||!isFinite(dur))return;try{if(!AC)return;const t=AC.currentTime+(delay||0),o=AC.createOscillator(),gn=AC.createGain();o.type=type||'square';o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+dur);gn.gain.setValueAtTime(0,t);gn.gain.linearRampToValueAtTime(vol,t+.005);gn.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(gn).connect(dest||SG);o.onended=()=>{o.disconnect();gn.disconnect()};o.start(t);o.stop(t+dur+.02)}catch(e){repErr(e,"tone")}}   // 音效出錯不可中斷遊戲邏輯
 function audioReady(cb){const a=ac();let done=false;const go=()=>{if(!done){done=true;cb()}};const wait=Math.max(0,1000-(performance.now()-ACT));   // 音訊剛建立（例如第一下就按 START）：輸出裝置喚醒需要時間，先等一下再出倒數聲
   if(!a||a.state==='running'){setTimeout(go,wait);return}a.resume().then(()=>setTimeout(go,wait),go);setTimeout(go,Math.max(600,wait+300))}   // 手機上音訊從暫停恢復時時鐘會跳，等恢復完再排聲音
 let NB=null,CDTOK=0;function noise(dur,vol,freq,delay,dest,hp){if(!AC)return;if(!NB){NB=AC.createBuffer(1,AC.sampleRate*.5,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
@@ -493,7 +493,7 @@ const SND={
   hold:()=>{tone(520,.06,'triangle',.14);tone(780,.07,'triangle',.14,0,.05)},
   lock:()=>{noise(.05,.12,1600);tone(200,.06,'sine',.18,100)},
   hard:()=>{noise(.1,.3,900);tone(150,.14,'sine',.38,45)},
-  clear:(n,combo,big)=>{const b=72;const iv=[0,4,7,12,16];for(let i=0;i<=n;i++){tone(mf(b+iv[i]),.16,'square',.07,0,i*.055);tone(mf(b+iv[i]-12),.18,'triangle',.12,0,i*.055)}noise(.25,.08,3000,0,null,true);
+  clear:(n,combo,big)=>{const b=72;const iv=[0,4,7,12,16,19,24];for(let i=0;i<=Math.min(n,6);i++){tone(mf(b+iv[i]),.16,'square',.07,0,i*.055);tone(mf(b+iv[i]-12),.18,'triangle',.12,0,i*.055)}noise(.25,.08,3000,0,null,true);
     if(big)[0,3,7,10,12].forEach((k,i)=>tone(mf(b+12+[0,4,7,11,14][i]),.12,'triangle',.08,0,.25+i*.05))},
   combo:n=>comboSnd(n),
   atk:()=>{tone(1055,.035,'square',.06);noise(.22,.09,1200,0,null,true);tone(200,.26,'sine',.42,95,.06);tone(667,.32,'triangle',.11,0,.06);tone(753,.3,'triangle',.09,0,.06);tone(1334,.16,'sine',.04,0,.07)},
@@ -514,6 +514,7 @@ const SND={
   win:()=>[60,64,67,72,76,79,84].forEach((m,i)=>tone(mf(m),.16,'square',.08,0,i*.07)),
   lose:()=>[67,63,60,55].forEach((m,i)=>tone(mf(m),.22,'triangle',.14,0,i*.15))
 };
+for(const k in SND){const f=SND[k];SND[k]=(...a)=>{try{return f(...a)}catch(e){repErr(e,'snd:'+k)}}}   // 任何音效出錯都不能中斷消行／出方塊
 /* 原創戰鬥曲：A 小調 i–VI–VII–V，四拍大鼓＋2/4 小鼓＋十六分 hi-hat＋八度鋸齒低音＋主旋律＋切分和弦 */
 const _=null;
 const MEL=[[69,_,72,_,76,_,81,_,79,_,76,_,74,_,76,_],[77,_,76,_,72,_,69,_,72,_,74,_,76,_,77,_],[79,_,_,74,79,_,83,_,81,_,79,_,77,_,74,_],[76,_,_,_,80,_,83,_,88,_,_,_,86,84,83,80],
