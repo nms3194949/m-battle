@@ -129,7 +129,8 @@ const DEFAULTS = {
   maxDays: 30,           // 超過幾天自動刪除（0＝永久保留）
   uidPerDay: 30,         // 同一玩家每天最多上傳幾筆
   ipPerDay: 80,          // 同一 IP 每天最多上傳幾筆
-  maxPps: 4.5,           // 每秒放置方塊上限（超過視為外掛／AI）
+  maxPps: 4.5,           // 電腦：每秒放置方塊上限（超過視為外掛／AI）
+  maxPpsM: 3.5,          // 手機：每秒放置方塊上限（觸控很難超過 3）
   maxApm: 160,           // 每分鐘攻擊上限（超過不收）
   connCap: 3500,         // 每天線上連線上限（約對應免費額度；0＝不限）
   warnPct: 70,           // 用量達幾 % 時通知
@@ -148,6 +149,7 @@ export class Archive extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS replays(id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT, name TEXT, tag TEXT, apm REAL, lines INTEGER, tier INTEGER, created INTEGER, ip TEXT, data TEXT)`);
     this.sql.exec(`CREATE INDEX IF NOT EXISTS rp_tier ON replays(tier, created)`);
     try { this.sql.exec(`ALTER TABLE replays ADD COLUMN plat TEXT DEFAULT ''`); } catch (_) {} // v0.8：手機 m／電腦 pc
+    try { this.sql.exec(`ALTER TABLE replays ADD COLUMN pps REAL`); } catch (_) {} // v0.9：每秒放置方塊（給後台看分布）
     this.sql.exec(`CREATE TABLE IF NOT EXISTS profiles(uid TEXT PRIMARY KEY, name TEXT, tag TEXT, data TEXT, updated INTEGER)`); // 段位／星級備份（引繼碼）
     this.sql.exec(`CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT)`);
   }
@@ -223,14 +225,15 @@ export class Archive extends DurableObject {
       const dur = Math.max(1, rec[rec.length - 1][0]) / 1000;
       const pps = rec.length / dur, apm = (Math.max(0, Number(b.sent) || 0) / dur) * 60;
       const rej = (why, detail) => { this.bump("rej"); this.bump("rej:" + why); const L = this.get("rejlog", []); L.unshift({ t: Date.now(), uid: b.uid, name: clean(b.name, 12) || "玩家", tag: clean(b.tag, 4), plat: b.plat === "pc" ? "pc" : "m", ip, why, d: detail }); this.put("rejlog", L.slice(0, 100)); return json({ ok: false, why: why === "pps" || why === "apm" || why === "short" ? "filtered" : "rate" }); };   // 擋下原因記錄，後台可查
-      if (pps > c.maxPps) return rej("pps", `每秒 ${pps.toFixed(2)} 塊（上限 ${c.maxPps}）`);
+      const ppsLim = b.plat === "pc" ? c.maxPps : c.maxPpsM;
+      if (pps > ppsLim) return rej("pps", `${b.plat === "pc" ? "電腦" : "手機"}每秒 ${pps.toFixed(2)} 塊（上限 ${ppsLim}）`);
       if (apm > c.maxApm) return rej("apm", `APM ${apm.toFixed(1)}（上限 ${c.maxApm}）`);
       if (dur < 20) return rej("short", `只打了 ${dur.toFixed(1)} 秒`);
       if (this.count("u:" + b.uid) >= c.uidPerDay) return rej("uid", `今天已上傳 ${this.count("u:" + b.uid)} 筆（上限 ${c.uidPerDay}）`);
       if (this.count("ip:" + ip) >= c.ipPerDay) return rej("ip", `這個 IP 今天已上傳 ${this.count("ip:" + ip)} 筆（上限 ${c.ipPerDay}）`);
       this.bump("u:" + b.uid); this.bump("ip:" + ip); this.bump("upl");
-      this.sql.exec("INSERT INTO replays(uid,name,tag,apm,lines,tier,created,ip,data,plat) VALUES(?,?,?,?,?,?,?,?,?,?)",
-        b.uid, clean(b.name, 12) || "玩家", clean(b.tag, 4), Math.round(apm * 10) / 10, Math.max(0, b.lines | 0), tierOf(apm), Date.now(), ip, b.rec, b.plat === "pc" ? "pc" : "m");
+      this.sql.exec("INSERT INTO replays(uid,name,tag,apm,lines,tier,created,ip,data,plat,pps) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+        b.uid, clean(b.name, 12) || "玩家", clean(b.tag, 4), Math.round(apm * 10) / 10, Math.max(0, b.lines | 0), tierOf(apm), Date.now(), ip, b.rec, b.plat === "pc" ? "pc" : "m", Math.round(pps * 100) / 100);
       if (this.count("upl") % 20 === 1) this.pruneOld();
       return json({ ok: true, tier: tierOf(apm) });
     }
@@ -315,6 +318,24 @@ export class Archive extends DurableObject {
         const rejWhy = {}; for (const k of ["pps", "apm", "short", "uid", "ip"]) rejWhy[k] = [0, 1, 2, 3, 4, 5, 6].reduce((a, i) => a + this.count("rej:" + k, new Date(Date.now() - i * 86400000).toISOString().slice(0, 10)), 0);
         return json({ ok: true, rejlog: this.get("rejlog", []).slice(0, 50), rejWhy, cfg: c, days, tiers, total, recent, top: top.slice(0, 5), players, errs, tierEdges: TIERS, alerts: this.get("alerts", []), bans: this.get("bans", []).length, line: !!(this.env.LINE_TOKEN && this.env.LINE_TO) });
       }
+      if (a === "dist") {   // 實際分布：手機／電腦各自的平均、前 5%、最高
+        for (const r of this.sql.exec("SELECT id,data FROM replays WHERE pps IS NULL LIMIT 400").toArray()) { const rec = String(r.data || "").split(";").filter(Boolean); const dur = Math.max(1, Number((rec[rec.length - 1] || "0").split(",")[0])) / 1000; const v = Math.round(rec.length / dur * 100) / 100; this.sql.exec("UPDATE replays SET pps=? WHERE id=?", Number.isFinite(v) ? v : 0, r.id); }
+        const out = {};
+        for (const pl of ["pc", "m"]) {
+          const n = this.sql.exec("SELECT COUNT(*) n FROM replays WHERE plat=?", pl).toArray()[0].n, o = { n };
+          if (n) for (const k of ["apm", "pps"]) {
+            const st = this.sql.exec(`SELECT COUNT(*) c, ROUND(AVG(${k}),2) avg, MAX(${k}) mx FROM replays WHERE plat=? AND ${k} > 0`, pl).toArray()[0];
+            const p95 = this.sql.exec(`SELECT ${k} v FROM replays WHERE plat=? AND ${k} > 0 ORDER BY ${k} DESC LIMIT 1 OFFSET ?`, pl, Math.floor(st.c * 0.05)).toArray()[0];
+            o[k] = { avg: st.avg, p95: p95 ? p95.v : null, max: st.mx };
+          }
+          out[pl] = o;
+        }
+        return json({ ok: true, dist: out, cfg: { maxPps: c.maxPps, maxPpsM: c.maxPpsM, maxApm: c.maxApm } });
+      }
+      if (a === "replay") {   // 單筆錄影內容（給後台回放）
+        const r = this.sql.exec("SELECT id,uid,name,tag,apm,lines,tier,created,plat,pps,data FROM replays WHERE id=?", Number(url.searchParams.get("id")) || 0).toArray()[0];
+        return r ? json({ ok: true, r }) : json({ ok: false, why: "none" }, 404);
+      }
       if (a === "replays") {   // 錄影庫：搜尋＋篩選＋分頁
         const q = (url.searchParams.get("q") || "").trim(), pl = url.searchParams.get("plat") || "", tr = url.searchParams.get("tier"), uid = url.searchParams.get("uid") || "";
         const page = Math.max(0, Number(url.searchParams.get("page")) || 0), per = 20;
@@ -322,7 +343,7 @@ export class Archive extends DurableObject {
         const W = "WHERE (?='' OR uid=?) AND (?='' OR name LIKE ? OR uid=?) AND (?='' OR tag=?) AND (?='' OR plat=?) AND (?='' OR tier=?)";
         const args = [uid, uid, nm || "", "%" + (nm || "") + "%", q, tag, tag, pl, pl, tr ?? "", Number(tr) || 0];
         const n = this.sql.exec("SELECT COUNT(*) n FROM replays " + W, ...args).toArray()[0].n;
-        const rows = this.sql.exec("SELECT id,uid,name,tag,apm,lines,tier,created,ip,plat FROM replays " + W + " ORDER BY id DESC LIMIT ? OFFSET ?", ...args, per, page * per).toArray();
+        const rows = this.sql.exec("SELECT id,uid,name,tag,apm,lines,tier,created,ip,plat,pps FROM replays " + W + " ORDER BY id DESC LIMIT ? OFFSET ?", ...args, per, page * per).toArray();
         return json({ ok: true, n, per, page, rows });
       }
       if (a === "players") {   // 玩家排行：分頁＋搜尋

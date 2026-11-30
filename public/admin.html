@@ -91,6 +91,14 @@ details summary{cursor:pointer;color:var(--acc);font-size:12px;margin-top:4px}
 pre{white-space:pre-wrap;font-size:11px;background:#f6f7fa;border-radius:8px;padding:8px;margin:6px 0 0}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}.chip{padding:4px 10px;border-radius:20px;background:#f2f4f8;font-size:13px;color:#3a4152}.chip b{margin-left:4px;font-variant-numeric:tabular-nums}.chip.on{background:#ffe3e8;color:#b0142f}
 .feed .why{display:inline-block;padding:0 7px;border-radius:7px;background:#ffe3e8;color:#b0142f;font-size:11px;font-weight:800;line-height:19px;margin-left:6px}
+dialog#rp{border:0;border-radius:18px;padding:16px;max-width:min(560px,96vw);width:100%;box-shadow:0 20px 60px rgba(10,14,30,.35)}
+dialog#rp::backdrop{background:rgba(12,16,30,.55)}
+.rp-hd{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:10px}
+.rp-body{display:flex;gap:14px;align-items:flex-start}
+#rpCv{width:min(220px,48vw);height:auto;aspect-ratio:1/2;background:#14161c;border-radius:10px;box-shadow:inset 0 0 0 3px #2a2f3d}
+.rp-side{display:grid;gap:8px;flex:1}
+.rp-stat{background:#f4f6fa;border-radius:10px;padding:8px 12px}.rp-stat span{display:block;font-size:12px;color:var(--mut)}.rp-stat b{font-size:20px;font-variant-numeric:tabular-nums}
+#rpBar{width:100%;margin-top:12px;accent-color:var(--acc)}
 .danger{border-color:#ffd0d8;background:linear-gradient(#fff,#fff8f9)}
 .msg{min-height:20px;color:var(--mut);font-size:13px}
 .empty{color:var(--mut);text-align:center;padding:22px}
@@ -215,11 +223,18 @@ pre{white-space:pre-wrap;font-size:11px;background:#f6f7fa;border-radius:8px;pad
           <div class="num"><div>錄影保留天數<small>超過自動刪除；0＝永久保留（錄影少的時候建議設 0）</small></div><input type="number" min="0" data-k="maxDays"></div>
           <div class="num"><div>同一玩家每天最多上傳</div><input type="number" min="1" data-k="uidPerDay"></div>
           <div class="num"><div>同一 IP 每天最多上傳</div><input type="number" min="1" data-k="ipPerDay"></div>
-          <div class="num"><div>每秒放置方塊上限<small>超過視為 AI／外掛，不收</small></div><input type="number" min="1" step="0.1" data-k="maxPps"></div>
+          <div class="num"><div>電腦：每秒放置方塊上限<small>超過視為 AI／外掛，不收</small></div><input type="number" min="1" step="0.1" data-k="maxPps"></div>
+          <div class="num"><div>手機：每秒放置方塊上限<small>觸控很難超過 3</small></div><input type="number" min="1" step="0.1" data-k="maxPpsM"></div>
           <div class="num"><div>每分鐘攻擊上限<small>超過不收</small></div><input type="number" min="1" data-k="maxApm"></div>
           <div class="tools" style="margin:12px 0 0"><button id="save">儲存設定</button><span class="msg" id="smsg"></span></div>
         </section>
       </div>
+      <section class="card">
+        <h2>實際分布 <small>從目前收下的錄影計算</small></h2>
+        <p class="sub">把上限設在「最高」再高一點最安全。被擋下的不會進錄影庫，所以這裡看不到被擋的那些。錄影少於 30 筆時參考價值有限。</p>
+        <div class="scroll"><table><thead><tr><th>平台</th><th class="n">筆數</th><th class="n">速度 平均</th><th class="n">前 5%</th><th class="n">最高</th><th class="n">目前上限</th><th class="n">攻擊 平均</th><th class="n">前 5%</th><th class="n">最高</th><th class="n">目前上限</th></tr></thead><tbody id="dist"></tbody></table></div>
+        <p class="sub" style="margin:8px 0 0">速度＝每秒放置方塊數，攻擊＝每分鐘送出的垃圾行（APM）。</p>
+      </section>
     </div>
 
     <!-- 錯誤與通知 -->
@@ -238,6 +253,21 @@ pre{white-space:pre-wrap;font-size:11px;background:#f6f7fa;border-radius:8px;pad
     </div>
   </div>
 </main>
+<dialog id="rp" aria-label="錄影回放">
+  <div class="rp-hd"><div><b id="rpName"></b> <span id="rpTags"></span><div class="msg" id="rpInfo"></div></div><button class="gray sm" id="rpClose" aria-label="關閉">✕</button></div>
+  <div class="rp-body"><canvas id="rpCv" width="200" height="400"></canvas>
+    <div class="rp-side">
+      <div class="rp-stat"><span>時間</span><b id="rpT">0:00</b></div>
+      <div class="rp-stat"><span>已放</span><b id="rpN">0</b></div>
+      <div class="rp-stat"><span>消行</span><b id="rpL">0</b></div>
+      <div class="rp-stat"><span>即時速度</span><b id="rpP">0</b></div>
+      <div class="rp-stat"><span>堆滿重來</span><b id="rpK">0</b></div>
+    </div></div>
+  <input type="range" id="rpBar" min="0" value="0" aria-label="回放進度">
+  <div class="tools" style="margin:8px 0 0"><button id="rpPlay">暫停</button>
+    <select id="rpSpd" aria-label="播放速度"><option value="1">1 倍速</option><option value="2">2 倍速</option><option value="4">4 倍速</option><option value="8">8 倍速</option></select></div>
+  <p class="sub" style="margin:8px 0 0">依紀錄重建每一塊的落點。紀錄只有落點，沒有收到的垃圾行和軟降卡位，所以盤面會比實際乾淨，主要用來看節奏和是否像外掛。</p>
+</dialog>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -253,7 +283,7 @@ let cfg={},EDGES=[];
 
 /* 分頁切換 */
 function tab(k){for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-selected',b.dataset.tab===k);for(const p of document.querySelectorAll('[data-pane]'))p.hidden=p.dataset.pane!==k;
-  if(k==='rep')loadRep();if(k==='ply')loadPly();try{sessionStorage.setItem('mb-tab',k)}catch(_){}}
+  if(k==='rep')loadRep();if(k==='ply')loadPly();if(k==='set')loadDist();try{sessionStorage.setItem('mb-tab',k)}catch(_){}}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 document.addEventListener('click',e=>{const g=e.target.closest('[data-goto]');if(g)tab(g.dataset.goto)});
 
@@ -296,7 +326,7 @@ const RS={page:0,uid:'',nm:''};let rT=0;
 async function loadRep(){const q=new URLSearchParams({page:RS.page,q:$('rq').value.trim(),plat:$('rplat').value,tier:$('rtier').value,uid:RS.uid});
   let d;try{d=await api('replays?'+q)}catch(_){return}
   $('repN').textContent=`共 ${d.n} 筆`+(RS.uid?`・只看 ${RS.nm||RS.uid}`:'');$('rclear').hidden=!($('rq').value||$('rplat').value||$('rtier').value||RS.uid);
-  $('repBody').innerHTML=d.rows.map(r=>`<tr><td>${fmt(r.created)}</td><td><span class="nm">${pname(r)}</span> ${platTag(r.plat)}</td><td class="n">${r.apm}</td><td class="n hide-s">${r.lines}</td><td class="n">${lv(r.tier)}</td><td class="hide-s"><code>${esc(r.ip)}</code></td><td><button class="gray sm" data-del="${r.id}">刪除</button></td></tr>`).join('')||'<tr><td colspan="7" class="empty">沒有符合的紀錄</td></tr>';
+  $('repBody').innerHTML=d.rows.map(r=>`<tr><td>${fmt(r.created)}</td><td><span class="nm">${pname(r)}</span> ${platTag(r.plat)}</td><td class="n">${r.apm}</td><td class="n hide-s">${r.lines}</td><td class="n">${lv(r.tier)}</td><td class="hide-s"><code>${esc(r.ip)}</code></td><td><button class="sm" data-play="${r.id}">回放</button> <button class="gray sm" data-del="${r.id}">刪除</button></td></tr>`).join('')||'<tr><td colspan="7" class="empty">沒有符合的紀錄</td></tr>';
   const pages=Math.max(1,Math.ceil(d.n/d.per));$('repInfo').textContent=`第 ${d.page+1} / ${pages} 頁`;$('repPrev').disabled=d.page<=0;$('repNext').disabled=d.page+1>=pages}
 for(const id of['rq','rplat','rtier'])$(id).addEventListener('input',()=>{clearTimeout(rT);rT=setTimeout(()=>{RS.page=0;if(id==='rq')RS.uid='';loadRep()},250)});
 $('rclear').onclick=()=>{$('rq').value='';$('rplat').value='';$('rtier').value='';RS.uid='';RS.page=0;loadRep()};
@@ -313,6 +343,40 @@ $('pq').addEventListener('input',()=>{clearTimeout(pT);pT=setTimeout(()=>{PS.pag
 $('psort').onchange=()=>{PS.page=0;loadPly()};
 $('plyPrev').onclick=()=>{PS.page--;loadPly()};$('plyNext').onclick=()=>{PS.page++;loadPly()};
 
+/* 實際分布 */
+async function loadDist(){let d;try{d=await api('dist')}catch(_){return}const c=d.cfg,f=v=>v==null?'–':(+v).toFixed(v>=10?1:2);
+  const row=(nm,o,lim)=>{if(!o||!o.n)return `<tr><td>${nm}</td><td class="n">0</td><td colspan="8" class="msg">還沒有錄影</td></tr>`;const bad=(v,l)=>v!=null&&v>l*.9?' style="color:#d6143a;font-weight:800"':'';
+    return `<tr><td>${nm}</td><td class="n">${o.n}</td><td class="n">${f(o.pps.avg)}</td><td class="n">${f(o.pps.p95)}</td><td class="n"${bad(o.pps.max,lim)}>${f(o.pps.max)}</td><td class="n"><b>${lim}</b></td><td class="n">${f(o.apm.avg)}</td><td class="n">${f(o.apm.p95)}</td><td class="n"${bad(o.apm.max,c.maxApm)}>${f(o.apm.max)}</td><td class="n"><b>${c.maxApm}</b></td></tr>`};
+  $('dist').innerHTML=row('電腦',d.dist.pc,c.maxPps)+row('手機',d.dist.m,c.maxPpsM)}
+
+/* 錄影回放：依落點重建盤面 */
+const NAMES='IJLOSTZ',BASE={I:[[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],J:[[1,0,0],[1,1,1],[0,0,0]],L:[[0,0,1],[1,1,1],[0,0,0]],O:[[1,1],[1,1]],S:[[0,1,1],[1,1,0],[0,0,0]],T:[[0,1,0],[1,1,1],[0,0,0]],Z:[[1,1,0],[0,1,1],[0,0,0]]};
+const rotM=m=>m[0].map((_,i)=>m.map(r=>r[i]).reverse()),SH={};for(const k of NAMES){const a=[BASE[k]];for(let i=1;i<4;i++)a.push(rotM(a[i-1]));SH[k]=a}
+const PC=['','#19d3f7','#2a5cff','#ff8a12','#ffd200','#3fd43a','#e83fd2','#ff2e45'],ROWS=22,COLS=10,HID=2;
+const RP={rec:[],i:0,clock:0,play:true,raf:0,last:0};
+function bHit(B,t,r,x,y){const m=SH[t][r];for(let i=0;i<m.length;i++)for(let j=0;j<m.length;j++)if(m[i][j]){const X=x+j,Y=y+i;if(X<0||X>=COLS||Y>=ROWS||(Y>=0&&B[Y][X]))return true}return false}
+function simTo(n){const B=Array.from({length:ROWS},()=>Array(COLS).fill(0));let lines=0,ko=0,last=null;
+  for(let k=0;k<n;k++){const[,pi,r,x]=RP.rec[k],t=NAMES[pi];if(!t||!SH[t][r])continue;if(bHit(B,t,r,x,0)){for(const row of B)row.fill(0);ko++}let y=0;while(!bHit(B,t,r,x,y+1))y++;
+    const m=SH[t][r],cells=[];for(let i=0;i<m.length;i++)for(let j=0;j<m.length;j++)if(m[i][j]&&y+i>=0){B[y+i][x+j]=pi+1;cells.push([x+j,y+i])}last=cells;
+    for(let q=ROWS-1;q>=0;q--)if(B[q].every(v=>v)){B.splice(q,1);B.unshift(Array(COLS).fill(0));lines++;q++}}
+  return{B,lines,ko,last}}
+function rpDraw(){const cv=$('rpCv'),c=cv.getContext('2d'),s=cv.width/COLS,st=simTo(RP.i);c.fillStyle='#14161c';c.fillRect(0,0,cv.width,cv.height);
+  c.strokeStyle='rgba(255,255,255,.05)';for(let i=1;i<COLS;i++){c.beginPath();c.moveTo(i*s,0);c.lineTo(i*s,cv.height);c.stroke()}for(let i=1;i<ROWS-HID;i++){c.beginPath();c.moveTo(0,i*s);c.lineTo(cv.width,i*s);c.stroke()}
+  for(let r=HID;r<ROWS;r++)for(let x=0;x<COLS;x++){const v=st.B[r][x];if(!v)continue;c.fillStyle=PC[v];c.fillRect(x*s+1,(r-HID)*s+1,s-2,s-2);c.fillStyle='rgba(255,255,255,.25)';c.fillRect(x*s+1,(r-HID)*s+1,s-2,s*.22)}
+  if(st.last&&RP.flash>0){c.fillStyle=`rgba(255,255,255,${RP.flash*.6})`;for(const[x,y]of st.last)if(y>=HID)c.fillRect(x*s,(y-HID)*s,s,s)}
+  const t=RP.i?RP.rec[RP.i-1][0]:0;$('rpT').textContent=Math.floor(t/60000)+':'+String(Math.floor(t/1000)%60).padStart(2,'0');$('rpN').textContent=RP.i+' / '+RP.rec.length;$('rpL').textContent=st.lines;$('rpK').textContent=st.ko;
+  const w=RP.rec.slice(Math.max(0,RP.i-10),RP.i);$('rpP').textContent=w.length>1?(w.length-1)/Math.max(.001,(w[w.length-1][0]-w[0][0])/1000)>0?((w.length-1)/((w[w.length-1][0]-w[0][0])/1000)).toFixed(2):'0':'0';$('rpBar').value=RP.i}
+function rpTick(now){const dt=Math.min(100,now-(RP.last||now));RP.last=now;RP.flash=Math.max(0,(RP.flash||0)-dt/180);
+  if(RP.play&&RP.i<RP.rec.length){RP.clock+=dt*(+$('rpSpd').value);let moved=false;while(RP.i<RP.rec.length&&RP.rec[RP.i][0]<=RP.clock){RP.i++;moved=true}if(moved)RP.flash=1}
+  if(RP.i>=RP.rec.length){RP.play=false;$('rpPlay').textContent='重播'}rpDraw();if($('rp').open)RP.raf=requestAnimationFrame(rpTick)}
+async function openReplay(id){let d;try{d=await api('replay?id='+id)}catch(_){return}if(!d.ok)return;const r=d.r;
+  RP.rec=String(r.data||'').split(';').filter(Boolean).map(x=>x.split(',').map(Number));RP.i=0;RP.clock=0;RP.play=true;RP.last=0;
+  $('rpName').textContent=`${r.name}#${r.tag}${r.plat==='m'?'M':''}`;$('rpTags').innerHTML=platTag(r.plat)+' '+lv(r.tier);$('rpInfo').textContent=`${fmt(r.created)}・APM ${r.apm}・平均每秒 ${r.pps??'–'} 塊・消行 ${r.lines}`;
+  $('rpBar').max=RP.rec.length;$('rpPlay').textContent='暫停';$('rp').showModal();cancelAnimationFrame(RP.raf);RP.raf=requestAnimationFrame(rpTick)}
+$('rpClose').onclick=()=>$('rp').close();$('rp').addEventListener('close',()=>cancelAnimationFrame(RP.raf));
+$('rpPlay').onclick=()=>{if(RP.i>=RP.rec.length){RP.i=0;RP.clock=0}RP.play=!RP.play;$('rpPlay').textContent=RP.play?'暫停':'播放';RP.last=0};
+$('rpBar').oninput=e=>{RP.i=+e.target.value;RP.clock=RP.i?RP.rec[RP.i-1][0]:0;rpDraw()};
+
 function showLogin(m){$('login').hidden=false;$('app').hidden=true;$('logout').hidden=true;$('nav').hidden=true;$('lmsg').textContent=m||''}
 $('lf').onsubmit=e=>{e.preventDefault();KEY=$('key').value.trim();try{sessionStorage.setItem('mb-admin',KEY)}catch(_){}load()};
 $('logout').onclick=()=>{KEY='';try{sessionStorage.removeItem('mb-admin')}catch(_){}showLogin('已登出')};
@@ -321,7 +385,7 @@ $('refresh').onclick=load;
 for(const el of document.querySelectorAll('input[type=checkbox][data-k]'))el.addEventListener('change',async()=>{await api('config',{[el.dataset.k]:el.checked});load()});
 $('save').onclick=async()=>{const b={};for(const el of document.querySelectorAll('input[type=number][data-k]'))b[el.dataset.k]=Number(el.value);await api('config',b);$('smsg').textContent='已儲存';load()};
 let armed=null;const twice=(btn,fn)=>{if(armed!==btn){armed=btn;btn.dataset.t=btn.textContent;btn.textContent='再按一次確認';setTimeout(()=>{if(armed===btn){armed=null;btn.textContent=btn.dataset.t}},3000);return}armed=null;btn.textContent=btn.dataset.t;fn()};
-document.addEventListener('click',e=>{const d=e.target.closest('[data-del]'),bn=e.target.closest('[data-ban]'),v=e.target.closest('[data-view]');
+document.addEventListener('click',e=>{const pl=e.target.closest('[data-play]');if(pl)openReplay(pl.dataset.play);const d=e.target.closest('[data-del]'),bn=e.target.closest('[data-ban]'),v=e.target.closest('[data-view]');
   if(d)twice(d,async()=>{await api('purge',{id:+d.dataset.del});load()});
   if(bn)twice(bn,async()=>{await api('ban',{uid:bn.dataset.ban});$('pmsg').textContent='已封鎖並刪除';load()});
   if(v){RS.uid=v.dataset.view;RS.nm=v.dataset.nm||'';RS.page=0;$('rq').value='';tab('rep');$('repN').textContent='';}});
