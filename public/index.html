@@ -46,11 +46,11 @@ main{max-width:980px;margin:0 auto;padding:0 max(2vw,8px) 40px}
 .slot{background:#1b1d22;border:2px solid #0e0f12;border-radius:10px;box-shadow:inset 0 2px 6px rgba(0,0,0,.6)}
 .slot canvas{display:block;width:100%}
 #holdCv{aspect-ratio:1/1}#nextCv{aspect-ratio:4/11}
-.stats{display:grid;gap:4px;margin-top:4px;flex:1 1 0;min-height:0;grid-auto-rows:minmax(0,1fr);overflow:hidden}
+.stats{display:grid;gap:4px;margin-top:4px;flex:1 1 0;min-height:0;grid-auto-rows:minmax(0,1fr);overflow:hidden;container-type:size}
 .unit>.pod{contain:size;overflow:hidden}
 .stats div{min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:center}
-.stats div{background:#1b1d22;border-radius:8px;padding:3px 4px;text-align:center;color:#9aa1ad;font-size:clamp(9px,2.4vw,12px);font-weight:800;line-height:1.15}
-.stats span{display:block;color:#fff;font:400 clamp(13px,3.6vw,18px)/1.1 "Lilita One",sans-serif}
+.stats div{background:#1b1d22;border-radius:8px;padding:2px 4px;text-align:center;color:#9aa1ad;font-size:min(clamp(9px,2.4vw,12px),calc((100cqh - 16px)/5*.27));font-weight:800;line-height:1.15}
+.stats span{display:block;color:#fff;font:400 min(clamp(13px,3.6vw,18px),calc((100cqh - 16px)/5*.42))/1.1 "Lilita One",sans-serif}   /* 欄位變矮時字跟著縮，不會被切掉 */
 .well{position:relative;display:flex;gap:3px;background:#0e0f12;border:2px solid #0e0f12;border-radius:12px;padding:3px;box-shadow:inset 0 0 0 2px #4a4f5a}
 #cv{display:block;width:var(--cvw);min-width:128px;aspect-ratio:1/2;border-radius:6px}
 .meter{width:6px;background:#2a2d34;border-radius:4px;position:relative;overflow:hidden}
