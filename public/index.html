@@ -132,15 +132,31 @@ select{font:800 16px Rubik,sans-serif;min-height:44px;border:3px solid var(--lin
 .combo span{display:block;font:400 clamp(16px,4.6vw,26px)/1 "Lilita One",Rubik,sans-serif;color:#c8f3ff;-webkit-text-stroke:4px #0b1b3a;paint-order:stroke fill;letter-spacing:.04em;transform:rotate(-4deg)}
 .combo.on{animation:combo 1.5s ease-out}
 /* 自己的 COMBO 移到盤面左側（暫存欄上），不遮盤面 */
-#combo{top:24%;z-index:7}#combo.on{animation-duration:.9s}
-#combo b{font-size:clamp(30px,8vw,52px);-webkit-text-stroke:5px #0b1b3a;text-shadow:0 3px 0 #0b1b3a}
-#combo span{font-size:clamp(12px,3.2vw,19px);-webkit-text-stroke:3px #0b1b3a;white-space:nowrap}
 @keyframes combo{0%{opacity:0;transform:scale(.3)}12%{opacity:1;transform:scale(1.22)}22%{transform:scale(1)}55%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
 .combo.sm b{font-size:clamp(24px,6vw,40px);-webkit-text-stroke:5px #0b1b3a}.combo.sm span{font-size:clamp(9px,2.4vw,14px);-webkit-text-stroke:3px #0b1b3a}
 .clabel{position:absolute;right:-16px;bottom:-14px;font:400 clamp(20px,5.4vw,30px)/.92 "Lilita One",Rubik,sans-serif;color:#8dff3a;-webkit-text-stroke:6px #0f2008;paint-order:stroke fill;text-align:right;transform:rotate(-7deg);transform-origin:right bottom;pointer-events:none;white-space:pre-line;z-index:3;transition:opacity .6s}
 .clabel small{display:block;font-size:.55em;color:#ffe04a}
 .clabel.ts{color:#ff6cf0}.clabel.pc{color:#ffe04a}.clabel.fade{opacity:0}
 .clabel.on{animation:lab .4s cubic-bezier(.3,1.6,.5,1)}
+/* 自己的 COMBO 與消行標籤：移到「下一個」底下，不擋盤面 */
+.cbx{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:4px;min-height:0}
+.cbA{align-self:stretch;text-align:center;padding:6px 2px 5px;border-radius:12px;background:linear-gradient(#173a66,#0d2240);box-shadow:inset 0 0 0 2px #3cc6ff,0 0 10px rgba(60,198,255,.55);opacity:0;transform:scale(.7);transition:opacity .35s,transform .35s;pointer-events:none}
+.cbA.on{opacity:1;transform:scale(1)}
+.cbA b{display:block;font:400 clamp(22px,5.4vw,42px)/.95 "Lilita One",Rubik,sans-serif;color:#3cc6ff;-webkit-text-stroke:4px #0b1b3a;paint-order:stroke fill}
+.cbA span{display:block;font:400 clamp(7px,2vw,14px)/1.2 "Lilita One",Rubik,sans-serif;color:#c8f3ff;letter-spacing:.04em}
+.cbA.bump b{animation:cbBump .32s cubic-bezier(.3,1.8,.5,1)}
+@keyframes cbBump{0%{transform:scale(1.6)}100%{transform:scale(1)}}
+.cbA[data-l="3"],.cbA[data-l="4"]{box-shadow:inset 0 0 0 2px #7fe0ff,0 0 16px rgba(60,198,255,.8);animation:cbGlow 1s ease-in-out infinite}
+.cbA[data-l="5"],.cbA[data-l="6"]{background:linear-gradient(#3a2a70,#1a1240);box-shadow:inset 0 0 0 2px #c79bff,0 0 20px rgba(170,110,255,.9);animation:cbGlow .8s ease-in-out infinite}
+.cbA[data-l="5"] b,.cbA[data-l="6"] b{color:#d9b8ff}
+.cbA[data-l="7"]{background:linear-gradient(#7a2a10,#3a1206);box-shadow:inset 0 0 0 2px #ffb03a,0 0 24px rgba(255,140,40,1);animation:cbGlow .6s ease-in-out infinite}
+.cbA[data-l="7"] b{color:#ffd23f}
+@keyframes cbGlow{50%{filter:brightness(1.3)}}
+.clabel.side{position:static;transform:none;text-align:center;font-size:clamp(9px,2.5vw,20px);letter-spacing:-.02em;line-height:1;-webkit-text-stroke:3px #0f2008;width:calc(100% + 8px);overflow:visible;overflow-wrap:normal}
+.clabel.side.on{animation:labS .35s cubic-bezier(.3,1.6,.5,1)}
+@keyframes labS{0%{transform:scale(.3)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.cbA,.cbA b{animation:none!important}}
+
 @keyframes lab{0%{transform:rotate(-7deg) scale(.2)}100%{transform:rotate(-7deg) scale(1)}}
 .clabel.sm{right:-8px;bottom:-8px;font-size:clamp(11px,3vw,18px);-webkit-text-stroke:4px #0f2008}
 .stamp{position:absolute;inset:0;display:grid;place-items:center;font:400 clamp(52px,15vw,96px)/1 "Lilita One",Rubik,sans-serif;color:#ff2e3e;-webkit-text-stroke:8px #2a0508;paint-order:stroke fill;text-shadow:0 6px 0 #2a0508;opacity:0;pointer-events:none;z-index:4}
@@ -352,9 +368,7 @@ body[data-ctl=buttons] .gz{display:none}body:not([data-ctl=buttons]) .pad,body:n
         <canvas id="cv"></canvas>
         <div class="meter" title="即將收到的垃圾行"><i id="meter" style="height:0"></i></div>
         <div class="pop" id="pop"></div>
-        <div class="combo" id="combo"><b></b><span>COMBO!</span></div>
         <div class="stamp" id="stamp">K.O.</div>
-        <div class="clabel" id="clabel"></div>
         <div class="menu" id="menu" data-pane="main">
           <div class="mmsg" id="menuMsg" hidden></div>
           <div class="pane" data-pane="main">
@@ -393,6 +407,7 @@ body[data-ctl=buttons] .gz{display:none}body:not([data-ctl=buttons]) .pad,body:n
       <div class="pod r">
         <div class="lab">下一個</div>
         <div class="slot"><canvas id="nextCv"></canvas></div>
+        <div class="cbx"><div class="cbA" id="combo"><b>0</b><span>COMBO</span></div><div class="clabel side" id="clabel"></div></div>
       </div>
     </div>
     <div class="unit opp">
@@ -588,14 +603,14 @@ function lockPiece(){
     if(g.board.every((r,i)=>full.includes(i)||r.every(v=>!v||isG(v)))&&g.board.some((r,i)=>!full.includes(i)&&r.every(v=>!v))){a+=10;pts+=2000;label+='全清 '}
     label+=tsName+(n>4?n+'消':['','一消','二消','三消','四消'][n]);if(g.combo>0)label+=` ${g.combo}連擊`;
     g.lines+=n;
-  }else{g.combo=-1;if(ts)label=tsName}
+  }else{if(g.combo>=1)myCombo(0);g.combo=-1;if(ts)label=tsName}
   g.score+=Math.round(pts*lv);if(evOn('x2'))a*=2;
   while(a>0&&g.incoming.length){const k=Math.min(a,g.incoming[0].n);a-=k;g.incoming[0].n-=k;if(!g.incoming[0].n)g.incoming.shift()}
   if(a>0){g.sent+=a;try{sendAtk(a)}catch(e){console.error(e)}}
   try{const pc=label.includes('全清'),b2b=label.startsWith('連續');let txt='',cls='';
     if(ts){txt=mini?'T-SPIN\nmini':'T-SPIN'+(n?'\n'+['','SINGLE','DOUBLE','TRIPLE'][n]:'');cls='ts'}else if(n)txt=n>4?n+' LINES':['','SINGLE','DOUBLE','TRIPLE','QUAD'][n];
     if(txt){showLabel($('clabel'),txt,cls,b2b);if(g.mode==='online')pres({lb:(b2b?'B2B|':'')+cls+'|'+txt,lq:++labSeq,cb:g.combo})}
-    if(n&&g.combo>=1){showCombo($('combo'),g.combo);SND.combo(g.combo)}
+    if(n&&g.combo>=1){myCombo(g.combo);SND.combo(g.combo)}
     if(pc)pop('PERFECT\nCLEAR');
     if(ts)FX.ts={cells:placed.slice(),t:0};}catch(e){repErr(e,'label')}
   if(n>0){
@@ -760,9 +775,11 @@ function overlay(t,p,btn,fn){const o=$('ov');if(t===null){o.hidden=true;return}o
 
 /* ---------- 流程 ---------- */
 let labSeq=0;
-function showLabel(el,txt,cls,b2b){clearTimeout(el._t);el.className='clabel'+(el.classList.contains('sm')?' sm':'')+(cls?' '+cls:'');el.textContent='';
+function showLabel(el,txt,cls,b2b){clearTimeout(el._t);el.className='clabel'+(el.classList.contains('sm')?' sm':'')+(el.classList.contains('side')?' side':'')+(cls?' '+cls:'');el.textContent='';
   if(b2b){const sm=document.createElement('small');sm.textContent='BACK-TO-BACK';el.appendChild(sm)}el.appendChild(document.createTextNode(txt));
   void el.offsetWidth;el.classList.add('on');el._t=setTimeout(()=>el.classList.add('fade'),2600)}
+function myCombo(n){const e=$('combo');if(!e)return;if(n<1){e.classList.remove('on','bump');return}   // 自己的連擊徽章：連擊中常駐，斷掉才淡出
+  e.querySelector('b').textContent=n;e.dataset.l=Math.min(n,7);e.classList.add('on');e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump')}
 function showCombo(el,n){el.querySelector('b').textContent=n;el.classList.remove('on');void el.offsetWidth;el.classList.add('on')}
 function stamp(el){el.classList.remove('on');void el.offsetWidth;el.classList.add('on')}
 function fly(from,to,red,n){
@@ -792,7 +809,7 @@ function incomingFx(n,from){fly(from?cardCv(from):$('foes'),$('meter').parentNod
 function setPhase(ph){const r=document.documentElement;if((r.dataset.phase||'')!==ph){if(ph)r.dataset.phase=ph;else delete r.dataset.phase}}
 function fillDig(){for(let r=ROWS-DIGROWS;r<ROWS;r++){g.board[r]=gRow(g)}}
 function startGame(mode,opt){
-  opt=opt||{};BOMB=!!opt.bomb;closeMenu();musStop();clearInterval(cdTimer);for(const id of['clabel'])$(id).classList.add('fade');$('clockLab').textContent=opt.dig?'時間・挖掘':'時間';try{document.querySelector('.hud').scrollIntoView({behavior:'smooth',block:'start'})}catch(_){}setPhase('');
+  opt=opt||{};BOMB=!!opt.bomb;closeMenu();musStop();clearInterval(cdTimer);for(const id of['clabel'])$(id).classList.add('fade');myCombo(0);$('clockLab').textContent=opt.dig?'時間・挖掘':'時間';try{document.querySelector('.hud').scrollIntoView({behavior:'smooth',block:'start'})}catch(_){}setPhase('');
   reset(mode);AIS=[];netAIs=new Map();clearCards();g.rec=[];g.recStop=false;g.kb=0;g.tc=0;g.target=null;g.dl=[];g.out=false;g.pl=0;g.lastHit=null;
   if(mode==='solo'&&opt.foe==='ghost'){const n=Math.max(1,Math.min(5,opt.ainum|0||1)),gl=opt.ghosts||[],aiNm=aiNames(5);for(let i=1;i<=n;i++){const gh=gl[i-1],gs=gh?starsOf(gh.apm):(opt.star||Math.min(myStars(),BEST)),lv=STARLV[gs]||'ai2';AIS.push(Object.assign(aiMake('ai'+i,lv,!!opt.dig,gh?gh.name+(gh.tag?'#'+gh.tag:'')+(gh.pl==='m'?'M':''):tierName(aiNm[i-1],lvIdx(lv)),gh?gh.rec:null,gs),{gh:gh||null,lv}))}opt.timed=true}
   if(mode==='solo'&&AIL[opt.foe]){const n=Math.max(1,Math.min(5,opt.ainum|0||1));const nm=opt.revBase&&n===1?[opt.revBase]:aiNames(n);for(let i=1;i<=n;i++)AIS.push(evoApply(Object.assign(aiMake('ai'+i,opt.foe,!!opt.dig,tierName(nm[i-1],lvIdx(opt.foe))),{lv:opt.foe}),nm[i-1],lvIdx(opt.foe)));opt.timed=true}
@@ -819,7 +836,7 @@ function ko(){
 /* 被 KO 後（原版規則）：垃圾行全部移除，自己排的方塊照原本順序往下掉；只有自己的方塊頂到出生區時，才削掉最上層留 4 行空間 */
 function koTrim(B){const keep=B.filter(r=>r.some(v=>v&&!isG(v))&&!r.every(v=>v));while(keep.length<ROWS)keep.unshift(Array(COLS).fill(0));B.splice(0,B.length,...keep);
   const r0=B.findIndex(r=>r.some(v=>v));if(r0>=0&&HID+4-r0>0){B.splice(r0,HID+4-r0);while(B.length<ROWS)B.unshift(Array(COLS).fill(0))}return B}
-function respawn(){koTrim(g.board);g.koT=null;g.topout=false;g.combo=-1;g.b2b=false;next()}
+function respawn(){koTrim(g.board);g.koT=null;g.topout=false;g.combo=-1;myCombo(0);g.b2b=false;next()}
 function height(){for(let r=HID;r<ROWS;r++)if(g.board[r]&&g.board[r].some(v=>v))return ROWS-r;return 0}
 function checkEnd(){const alive=everyone().filter(p=>!p.out);if(alive.length<=1){endMatch();return true}return false}
 function timeUp(){endMatch()}
