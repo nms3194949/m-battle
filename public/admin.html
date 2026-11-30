@@ -99,6 +99,10 @@ dialog#rp::backdrop{background:rgba(12,16,30,.55)}
 .rp-side{display:grid;gap:8px;flex:1}
 .rp-stat{background:#f4f6fa;border-radius:10px;padding:8px 12px}.rp-stat span{display:block;font-size:12px;color:var(--mut)}.rp-stat b{font-size:20px;font-variant-numeric:tabular-nums}
 #rpBar{width:100%;margin-top:12px;accent-color:var(--acc)}
+.scwrap{position:relative}#sc{width:100%;height:auto;display:block}
+#sc .pt{cursor:pointer;transition:r .12s}#sc .pt:hover{r:8}
+#sc text{font-size:12px;fill:#687083}#sc .ax{stroke:#cfd4df}#sc .gd{stroke:#eef0f5}
+.sctip{position:absolute;pointer-events:none;background:#14161c;color:#fff;font-size:12px;padding:6px 9px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-115%)}
 .danger{border-color:#ffd0d8;background:linear-gradient(#fff,#fff8f9)}
 .msg{min-height:20px;color:var(--mut);font-size:13px}
 .empty{color:var(--mut);text-align:center;padding:22px}
@@ -235,6 +239,13 @@ dialog#rp::backdrop{background:rgba(12,16,30,.55)}
         <div class="scroll"><table><thead><tr><th>平台</th><th class="n">筆數</th><th class="n">速度 平均</th><th class="n">前 5%</th><th class="n">最高</th><th class="n">目前上限</th><th class="n">攻擊 平均</th><th class="n">前 5%</th><th class="n">最高</th><th class="n">目前上限</th></tr></thead><tbody id="dist"></tbody></table></div>
         <p class="sub" style="margin:8px 0 0">速度＝每秒放置方塊數，攻擊＝每分鐘送出的垃圾行（APM）。</p>
       </section>
+      <section class="card">
+        <h2>速度 × 攻擊 散布圖 <small id="scN"></small></h2>
+        <p class="sub">每個點是一筆錄影。離大部分點很遠、或靠近虛線（上限）的點最可疑，點一下就能回放確認。</p>
+        <div class="tools"><div class="legend"><span><i style="background:#2f6bff"></i>電腦</span><span><i style="background:#ff8a1f"></i>手機</span><span><i style="background:none;border:2px dashed #d6143a;width:14px;height:0;border-radius:0"></i>目前上限</span></div><span class="sp" style="flex:1"></span>
+          <select id="scPlat" aria-label="平台"><option value="">全部平台</option><option value="pc">只看電腦</option><option value="m">只看手機</option></select></div>
+        <div class="scwrap"><svg id="sc" viewBox="0 0 720 420" role="img" aria-label="速度與攻擊散布圖"></svg><div class="sctip" id="scTip" hidden></div></div>
+      </section>
     </div>
 
     <!-- 錯誤與通知 -->
@@ -283,7 +294,7 @@ let cfg={},EDGES=[];
 
 /* 分頁切換 */
 function tab(k){for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-selected',b.dataset.tab===k);for(const p of document.querySelectorAll('[data-pane]'))p.hidden=p.dataset.pane!==k;
-  if(k==='rep')loadRep();if(k==='ply')loadPly();if(k==='set')loadDist();try{sessionStorage.setItem('mb-tab',k)}catch(_){}}
+  if(k==='rep')loadRep();if(k==='ply')loadPly();if(k==='set'){loadDist();loadScatter()}try{sessionStorage.setItem('mb-tab',k)}catch(_){}}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 document.addEventListener('click',e=>{const g=e.target.closest('[data-goto]');if(g)tab(g.dataset.goto)});
 
@@ -348,6 +359,28 @@ async function loadDist(){let d;try{d=await api('dist')}catch(_){return}const c=
   const row=(nm,o,lim)=>{if(!o||!o.n)return `<tr><td>${nm}</td><td class="n">0</td><td colspan="8" class="msg">還沒有錄影</td></tr>`;const bad=(v,l)=>v!=null&&v>l*.9?' style="color:#d6143a;font-weight:800"':'';
     return `<tr><td>${nm}</td><td class="n">${o.n}</td><td class="n">${f(o.pps.avg)}</td><td class="n">${f(o.pps.p95)}</td><td class="n"${bad(o.pps.max,lim)}>${f(o.pps.max)}</td><td class="n"><b>${lim}</b></td><td class="n">${f(o.apm.avg)}</td><td class="n">${f(o.apm.p95)}</td><td class="n"${bad(o.apm.max,c.maxApm)}>${f(o.apm.max)}</td><td class="n"><b>${c.maxApm}</b></td></tr>`};
   $('dist').innerHTML=row('電腦',d.dist.pc,c.maxPps)+row('手機',d.dist.m,c.maxPpsM)}
+
+/* 散布圖 */
+let SC=[],SCC={};
+async function loadScatter(){let d;try{d=await api('points')}catch(_){return}SC=d.rows||[];SCC=cfg;drawScatter()}
+function drawScatter(){const pl=$('scPlat').value,pts=SC.filter(r=>!pl||r.plat===pl),W=720,H=420,L=52,R=16,T=14,B=44;
+  const xmax=Math.max(1,Math.ceil(Math.max(SCC.maxPps||4.5,SCC.maxPpsM||3.5,...pts.map(r=>r.pps))*1.08*2)/2),ymax=Math.max(20,Math.ceil(Math.max(SCC.maxApm||160,...pts.map(r=>r.apm))*1.05/20)*20);
+  const X=v=>L+v/xmax*(W-L-R),Y=v=>H-B-v/ymax*(H-T-B);let g='';
+  for(let v=0;v<=xmax+1e-9;v+=xmax>6?1:.5){g+=`<line class="gd" x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H-B}"/><text x="${X(v)}" y="${H-B+18}" text-anchor="middle">${v}</text>`}
+  const ys=ymax>200?40:20;for(let v=0;v<=ymax;v+=ys){g+=`<line class="gd" x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end">${v}</text>`}
+  g+=`<line class="ax" x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}"/><line class="ax" x1="${L}" x2="${L}" y1="${T}" y2="${H-B}"/>`;
+  g+=`<text x="${(L+W-R)/2}" y="${H-6}" text-anchor="middle">每秒放置方塊（速度）</text><text transform="translate(14 ${(T+H-B)/2}) rotate(-90)" text-anchor="middle">每分鐘攻擊（APM）</text>`;
+  const lim=(x1,y1,x2,y2,c,t,tx,ty)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="1.6" stroke-dasharray="6 5"/><text x="${tx}" y="${ty}" style="fill:${c};font-weight:700">${t}</text>`;
+  if(!pl||pl==='pc')g+=lim(X(SCC.maxPps),T,X(SCC.maxPps),H-B,'#2f6bff','電腦上限 '+SCC.maxPps,X(SCC.maxPps)+4,T+12);
+  if(!pl||pl==='m')g+=lim(X(SCC.maxPpsM),T,X(SCC.maxPpsM),H-B,'#ff8a1f','手機上限 '+SCC.maxPpsM,X(SCC.maxPpsM)+4,T+28);
+  g+=lim(L,Y(SCC.maxApm),W-R,Y(SCC.maxApm),'#d6143a','攻擊上限 '+SCC.maxApm,L+6,Y(SCC.maxApm)-6);
+  g+=pts.map(r=>`<circle class="pt" data-id="${r.id}" cx="${X(r.pps).toFixed(1)}" cy="${Y(r.apm).toFixed(1)}" r="5" fill="${r.plat==='m'?'#ff8a1f':'#2f6bff'}" fill-opacity=".55" stroke="#fff" stroke-width="1"/>`).join('');
+  $('sc').innerHTML=g;$('scN').textContent=`${pts.length} 筆`}
+$('scPlat').onchange=drawScatter;
+$('sc').addEventListener('click',e=>{const c=e.target.closest('.pt');if(c)openReplay(c.dataset.id)});
+$('sc').addEventListener('mousemove',e=>{const c=e.target.closest('.pt'),tp=$('scTip');if(!c){tp.hidden=true;return}const r=SC.find(x=>x.id==c.dataset.id),wr=$('sc').getBoundingClientRect(),b=c.getBoundingClientRect();
+  tp.textContent=`${r.name}#${r.tag}${r.plat==='m'?'M':''}・速度 ${r.pps}・APM ${r.apm}`;tp.style.left=(b.left+b.width/2-wr.left)+'px';tp.style.top=(b.top-wr.top)+'px';tp.hidden=false});
+$('sc').addEventListener('mouseleave',()=>$('scTip').hidden=true);
 
 /* 錄影回放：依落點重建盤面 */
 const NAMES='IJLOSTZ',BASE={I:[[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],J:[[1,0,0],[1,1,1],[0,0,0]],L:[[0,0,1],[1,1,1],[0,0,0]],O:[[1,1],[1,1]],S:[[0,1,1],[1,1,0],[0,0,0]],T:[[0,1,0],[1,1,1],[0,0,0]],Z:[[1,1,0],[0,1,1],[0,0,0]]};

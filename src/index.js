@@ -332,6 +332,10 @@ export class Archive extends DurableObject {
         }
         return json({ ok: true, dist: out, cfg: { maxPps: c.maxPps, maxPpsM: c.maxPpsM, maxApm: c.maxApm } });
       }
+      if (a === "points") {   // 散布圖用：每筆錄影的速度與攻擊
+        const rows = this.sql.exec("SELECT id,name,tag,plat,apm,pps,created FROM replays WHERE pps > 0 ORDER BY id DESC LIMIT 3000").toArray();
+        return json({ ok: true, rows });
+      }
       if (a === "replay") {   // 單筆錄影內容（給後台回放）
         const r = this.sql.exec("SELECT id,uid,name,tag,apm,lines,tier,created,plat,pps,data FROM replays WHERE id=?", Number(url.searchParams.get("id")) || 0).toArray()[0];
         return r ? json({ ok: true, r }) : json({ ok: false, why: "none" }, 404);
