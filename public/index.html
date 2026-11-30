@@ -547,7 +547,9 @@ function reset(mode){g={board:Array.from({length:ROWS},()=>Array(COLS).fill(0)),
 function fill(){while(g.queue.length<7){const b=[...NAMES];for(let i=b.length-1;i>0;i--){const j=rnd(i+1);[b[i],b[j]]=[b[j],b[i]]}g.queue.push(...b)}}
 function hit(t,r,x,y){const m=SH[t][r];for(let i=0;i<m.length;i++)for(let j=0;j<m.length;j++)if(m[i][j]){const nx=x+j,ny=y+i;if(nx<0||nx>=COLS||ny>=ROWS)return true;if(ny>=0&&g.board[ny][nx])return true}return false}
 function spawn(t){const p={t,r:0,x:t==='O'?4:3,y:0};if(hit(t,0,p.x,p.y)){p.y=-1;if(hit(t,0,p.x,p.y)){g.cur=null;ko();return}}g.cur=p;g.lock=0;g.resets=0;g.lastRot=false;g.drop=0}
-function next(){fill();spawn(g.queue.shift());g.holdUsed=false}
+function fullOwn(){const f=[];for(let r=0;r<ROWS;r++)if(g.board[r].every(v=>v)&&!g.board[r].every(isG))f.push(r);return f}
+function next(){if(!g.clearing){const f=fullOwn();if(f.length){repErr(new Error('fullrows '+f.length+' resp='+(g.respawn|0)+' ko='+g.koT+' ev='+(g.ev&&g.ev.k)),'invariant');g.board=g.board.filter((_,i)=>!f.includes(i));while(g.board.length<ROWS)g.board.unshift(Array(COLS).fill(0))}}   // 保險：有沒消掉的整排就直接消掉並回報
+  fill();spawn(g.queue.shift());g.holdUsed=false}
 const grounded=()=>{const p=g.cur;return hit(p.t,p.r,p.x,p.y+1)};
 function touchLock(){if(g.resets<15&&grounded()){g.lock=0;g.resets++}}
 function move(dx){const p=g.cur;if(!p||hit(p.t,p.r,p.x+dx,p.y))return false;p.x+=dx;g.lastRot=false;touchLock();return true}
@@ -623,7 +625,7 @@ function update(dt){
   if(g.elim&&checkEnd())return;
   if(g.out)return;
   g.tgT=(g.tgT||0)-dt;if(g.tgT<=0){g.tgT=1400+rnd(1600);const l=foes().filter(f=>!f.out);if(l.length>1){const c=l.filter(f=>f.id!==g.target);g.target=c[rnd(c.length)].id}}
-  if(g.respawn>0){g.respawn-=dt;if(g.respawn<=0)respawn();return}
+  if(g.respawn>0){if(g.clearing){const rows=g.clearing.rows;g.board=g.board.filter((_,i)=>!rows.includes(i));while(g.board.length<ROWS)g.board.unshift(Array(COLS).fill(0));g.clearing=null}g.respawn-=dt;if(g.respawn<=0)respawn();return}
   if(g.mode==='solo'&&$('foe').value==='cpu'){cpuT-=dt;if(cpuT<=0){{const n=1+rnd(3);g.incoming.push({n,h:g.hole,due:g.t+520});incomingFx(n)}cpuT=6000+rnd(5000)}}
   if(!g.clearing&&g.incoming.length&&g.incoming[0].due<=g.t&&!evOn('shield'))riseNow();
   if(g.clearing){g.clearing.t+=dt;if(g.clearing.t>=CLR)finishClear();return}
@@ -807,13 +809,14 @@ function ko(){
   SND.ko();shake=10;
   if(g.timed&&g.running&&!g.out){const killer=g.lastHit&&g.t-g.lastHit.t<20000?g.lastHit.id:'-';g.dl.push(killer);
     if(g.elim){g.pl=aliveCount();g.out=true;g.cur=null;g.clearing=null;g.koT=0;g.incoming=[];stamp($('stamp'));setTimeout(()=>{if(g.out&&g.running)overlay(ordinal(g.pl),'你出局了・觀戰到比賽結束')},900);if(g.mode==='online')pres({out:true,pl:g.pl,dl:g.dl,b:enc()});return}
+    if(g.clearing){const rows=g.clearing.rows;g.board=g.board.filter((_,i)=>!rows.includes(i));while(g.board.length<ROWS)g.board.unshift(Array(COLS).fill(0))}   // 消行途中被 KO：先把這幾行消掉
     g.recStop=true;g.cur=null;g.clearing=null;g.koT=0;g.respawn=1100;g.incoming=[];stamp($('stamp'));if(g.mode==='online')pres({dl:g.dl,b:enc()});return}
   if(g.out)return;
   g.running=false;g.over=true;g.cur=null;g.clearing=null;g.koT=0;musStop();setPhase('');stamp($('stamp'));
   overlay('KO',`分數 ${g.score}・消了 ${g.lines} 行`);setTimeout(()=>{if(!g.running)openMenu('solo',`KO・分數 ${g.score}・消 ${g.lines} 行・攻擊 ${g.sent}`)},1400);
 }
 /* 被 KO 後（原版規則）：垃圾行全部移除，自己排的方塊照原本順序往下掉；只有自己的方塊頂到出生區時，才削掉最上層留 4 行空間 */
-function koTrim(B){const keep=B.filter(r=>r.some(v=>v&&!isG(v)));while(keep.length<ROWS)keep.unshift(Array(COLS).fill(0));B.splice(0,B.length,...keep);
+function koTrim(B){const keep=B.filter(r=>r.some(v=>v&&!isG(v))&&!r.every(v=>v));while(keep.length<ROWS)keep.unshift(Array(COLS).fill(0));B.splice(0,B.length,...keep);
   const r0=B.findIndex(r=>r.some(v=>v));if(r0>=0&&HID+4-r0>0){B.splice(r0,HID+4-r0);while(B.length<ROWS)B.unshift(Array(COLS).fill(0))}return B}
 function respawn(){koTrim(g.board);g.koT=null;g.topout=false;g.combo=-1;g.b2b=false;next()}
 function height(){for(let r=HID;r<ROWS;r++)if(g.board[r]&&g.board[r].some(v=>v))return ROWS-r;return 0}
