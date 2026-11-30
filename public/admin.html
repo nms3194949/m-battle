@@ -278,7 +278,9 @@ dialog#rp::backdrop{background:rgba(12,16,30,.55)}
     </div></div>
   <input type="range" id="rpBar" min="0" value="0" aria-label="回放進度">
   <div class="tools" style="margin:8px 0 0"><button id="rpPlay">暫停</button>
-    <select id="rpSpd" aria-label="播放速度"><option value="1">1 倍速</option><option value="2">2 倍速</option><option value="4">4 倍速</option><option value="8">8 倍速</option></select></div>
+    <select id="rpSpd" aria-label="播放速度"><option value="1">1 倍速</option><option value="2">2 倍速</option><option value="4">4 倍速</option><option value="8">8 倍速</option></select>
+    <span class="sp" style="flex:1"></span><button class="red" id="rpDel">刪除這筆</button><button class="red" id="rpBan">封鎖此玩家</button></div>
+  <p class="msg" id="rpMsg" style="margin:6px 0 0"></p>
   <p class="sub" style="margin:8px 0 0">依紀錄重建每一塊的落點。紀錄只有落點，沒有收到的垃圾行和軟降卡位，所以盤面會比實際乾淨，主要用來看節奏和是否像外掛。</p>
 </dialog>
 <script>
@@ -412,9 +414,13 @@ function rpTick(now){const dt=Math.min(100,now-(RP.last||now));RP.last=now;RP.fl
 async function openReplay(id){let d;try{d=await api('replay?id='+id)}catch(_){return}if(!d.ok)return;const r=d.r;
   RP.rec=String(r.data||'').split(';').filter(Boolean).map(x=>x.split(',').map(Number));RP.i=0;RP.clock=0;RP.play=true;RP.last=0;
   $('rpName').textContent=`${r.name}#${r.tag}${r.plat==='m'?'M':''}`;$('rpTags').innerHTML=platTag(r.plat)+' '+lv(r.tier);$('rpInfo').textContent=`${fmt(r.created)}・APM ${r.apm}・平均每秒 ${r.pps??'–'} 塊・消行 ${r.lines}`;
+  RP.id=r.id;RP.uid=r.uid;$('rpMsg').textContent='';$('rpDel').disabled=$('rpBan').disabled=false;
   $('rpBar').max=RP.rec.length;$('rpPlay').textContent='暫停';$('rp').showModal();cancelAnimationFrame(RP.raf);RP.raf=requestAnimationFrame(rpTick)}
 $('rpClose').onclick=()=>$('rp').close();$('rp').addEventListener('close',()=>cancelAnimationFrame(RP.raf));
 $('rpPlay').onclick=()=>{if(RP.i>=RP.rec.length){RP.i=0;RP.clock=0}RP.play=!RP.play;$('rpPlay').textContent=RP.play?'暫停':'播放';RP.last=0};
+$('rpDel').onclick=e=>twice(e.currentTarget,async()=>{await api('purge',{id:+RP.id});$('rpMsg').textContent='已刪除這筆錄影';$('rpDel').disabled=$('rpBan').disabled=true;refreshAfterDel()});
+$('rpBan').onclick=e=>twice(e.currentTarget,async()=>{await api('ban',{uid:RP.uid});$('rpMsg').textContent='已封鎖，這位玩家的所有錄影都已刪除';$('rpDel').disabled=$('rpBan').disabled=true;refreshAfterDel()});
+function refreshAfterDel(){const cur=document.querySelector('nav button[aria-selected=true]'),k=cur&&cur.dataset.tab;if(k==='rep')loadRep();if(k==='set'){loadDist();loadScatter()}if(k==='ply')loadPly()}
 $('rpBar').oninput=e=>{RP.i=+e.target.value;RP.clock=RP.i?RP.rec[RP.i-1][0]:0;rpDraw()};
 
 function showLogin(m){$('login').hidden=false;$('app').hidden=true;$('logout').hidden=true;$('nav').hidden=true;$('lmsg').textContent=m||''}
