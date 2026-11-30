@@ -20,6 +20,7 @@
 html,body,button,canvas,.arena,.hud{touch-action:manipulation}
 body{margin:0;min-height:100svh;color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;
   background:repeating-linear-gradient(135deg,rgba(255,255,255,.16) 0 18px,transparent 18px 36px),linear-gradient(170deg,var(--sky1),var(--sky2)) fixed;transition:background-color .5s}
+#sky{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1;transition:opacity .6s}#sky.off{opacity:0}
 header{padding:12px max(3vw,10px) 6px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center}
 h1{font:400 clamp(26px,6vw,38px)/1 "Lilita One",Rubik,sans-serif;margin:0;color:#fff;-webkit-text-stroke:5px var(--line);paint-order:stroke fill;letter-spacing:.02em;text-shadow:0 4px 0 var(--line)}
 header small{font-weight:800;font-size:13px;color:#3d4a12}
@@ -344,6 +345,7 @@ body[data-ctl=buttons] .gz{display:none}body:not([data-ctl=buttons]) .pad,body:n
 </style>
 </head>
 <body>
+<canvas id="sky" aria-hidden="true"></canvas>
 <header><h1>M Battle</h1><small>原型 v0.9</small><div class="snd"><button id="bSfx">音效 開</button><button id="bMus">音樂 開</button><button id="bCode" hidden>引繼碼</button></div></header>
 <main>
   <div class="hud">
@@ -806,6 +808,25 @@ function bombFx(rows,cells){SND.boom(rows.length);shake=Math.max(shake,8+rows.le
   for(const r of rows){for(let c=0;c<COLS;c++)for(let k=0;k<3;k++)P.push({x:c+.5,y:r+.5,vx:(Math.random()-.5)*.06,vy:-.01-Math.random()*.03,life:0,max:500+Math.random()*500,col:fire[rnd(fire.length)]})}
   FX.boom={rows:rows.slice(),t:0}}
 function incomingFx(n,from){fly(from?cardCv(from):$('foes'),$('meter').parentNode,true,n)}
+/* 選單背景：AI 頭像流星（開打就停，比賽結束回選單再開始） */
+setTimeout(function sky(){const cv=document.getElementById('sky');if(!cv||matchMedia('(prefers-reduced-motion:reduce)').matches){if(cv)cv.remove();return}
+  const ctx=cv.getContext('2d'),IM={},keys=Object.keys(AVSVG);let W=0,H=0,dpr=1,M=[],last=0,spawnT=0,on=true;
+  const img=k=>{if(IM[k])return IM[k];const i=new Image();i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="96" height="96"><defs>${AVDEFS}</defs>${AVSVG[k]}</svg>`);IM[k]=i;return i};
+  const size=()=>{dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr};size();addEventListener('resize',size);
+  function add(){const k=keys[Math.random()*keys.length|0],s=(Math.min(W,H)<600?26:34)*(.75+Math.random()*.5),sp=(.22+Math.random()*.2)*(W<600?.8:1);   // 從右上往左下劃過
+    const x=W*(.05+Math.random()*1.25),y=-s-Math.random()*H*.2;M.push({k,x,y,s,vx:-sp*.85,vy:sp,rot:Math.random()*6,vr:(Math.random()-.5)*.003,life:0,tr:[]});img(k)}
+  function frame(t){const dt=Math.min(50,t-(last||t));last=t;const play=!(g&&g.running)&&!document.hidden;
+    if(play!==on){on=play;cv.classList.toggle('off',!on)}
+    if(on){spawnT-=dt;if(spawnT<=0&&M.length<12){add();spawnT=420+Math.random()*700}}
+    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+    if(on||M.length){for(const m of M){m.x+=m.vx*dt;m.y+=m.vy*dt;m.rot+=m.vr*dt;m.tr.push([m.x,m.y]);if(m.tr.length>16)m.tr.shift()}
+      M=M.filter(m=>m.y<H+m.s*2&&m.x>-m.s*3);
+      for(const m of M){const t0=m.tr[0];if(t0){const gr=ctx.createLinearGradient(t0[0],t0[1],m.x,m.y);gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(1,'rgba(255,255,255,.75)');   // 尾巴
+          ctx.strokeStyle=gr;ctx.lineCap='round';ctx.lineWidth=m.s*.42;ctx.beginPath();ctx.moveTo(t0[0],t0[1]);ctx.lineTo(m.x,m.y);ctx.stroke();ctx.lineWidth=m.s*.16;ctx.strokeStyle='rgba(255,255,255,.9)';ctx.beginPath();ctx.moveTo((t0[0]+m.x*2)/3,(t0[1]+m.y*2)/3);ctx.lineTo(m.x,m.y);ctx.stroke()}
+        const i=IM[m.k];ctx.save();ctx.translate(m.x,m.y);ctx.shadowColor='rgba(255,255,255,.9)';ctx.shadowBlur=m.s*.5;ctx.beginPath();ctx.arc(0,0,m.s/2+2,0,7);ctx.fillStyle='#fff';ctx.fill();ctx.shadowBlur=0;
+        if(i&&i.complete)ctx.drawImage(i,-m.s/2,-m.s/2,m.s,m.s);ctx.restore()}}
+    requestAnimationFrame(frame)}
+  requestAnimationFrame(frame)},0);   // 延後執行：AVSVG 定義在後面
 function setPhase(ph){const r=document.documentElement;if((r.dataset.phase||'')!==ph){if(ph)r.dataset.phase=ph;else delete r.dataset.phase}}
 function fillDig(){for(let r=ROWS-DIGROWS;r<ROWS;r++){g.board[r]=gRow(g)}}
 function startGame(mode,opt){
