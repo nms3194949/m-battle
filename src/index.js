@@ -304,10 +304,29 @@ export class Archive extends DurableObject {
         for (let i = 0; i < 7; i++) { const d = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10); days.push({ d, conn: this.count("conn", d), lobby: this.count("lobby", d), upl: this.count("upl", d), rej: this.count("rej", d), ghost: this.count("ghost", d) }); }
         const tiers = this.sql.exec("SELECT tier, COUNT(*) n, SUM(plat='m') m, SUM(plat='pc') pc FROM replays GROUP BY tier").toArray();
         const total = this.sql.exec("SELECT COUNT(*) n, COALESCE(SUM(LENGTH(data)),0) bytes FROM replays").toArray()[0];
-        const recent = this.sql.exec("SELECT id,uid,name,tag,apm,lines,tier,created,ip,plat FROM replays ORDER BY id DESC LIMIT 40").toArray();
+        const recent = this.sql.exec("SELECT id,uid,name,tag,apm,lines,tier,created,ip,plat FROM replays ORDER BY id DESC LIMIT 6").toArray();
+        const players = this.sql.exec("SELECT COUNT(DISTINCT uid) n FROM replays").toArray()[0].n;
         const top = this.sql.exec("SELECT uid,name,tag,MAX(plat) plat,COUNT(*) n,MAX(apm) apm FROM replays GROUP BY uid ORDER BY n DESC LIMIT 15").toArray();
-        let errs = []; try { errs = this.sql.exec("SELECT t,w,m,s,v,ua,st FROM errs ORDER BY id DESC LIMIT 30").toArray(); } catch (_) {}
-        return json({ ok: true, cfg: c, days, tiers, total, recent, top, errs, tierEdges: TIERS, alerts: this.get("alerts", []), bans: this.get("bans", []).length, line: !!(this.env.LINE_TOKEN && this.env.LINE_TO) });
+        let errs = []; try { errs = this.sql.exec("SELECT w,m,COUNT(*) n,MAX(t) t,s,v,ua,st FROM errs GROUP BY w,m ORDER BY t DESC LIMIT 40").toArray(); } catch (_) {}   // 同樣的錯誤合併計數
+        return json({ ok: true, cfg: c, days, tiers, total, recent, top: top.slice(0, 5), players, errs, tierEdges: TIERS, alerts: this.get("alerts", []), bans: this.get("bans", []).length, line: !!(this.env.LINE_TOKEN && this.env.LINE_TO) });
+      }
+      if (a === "replays") {   // 錄影庫：搜尋＋篩選＋分頁
+        const q = (url.searchParams.get("q") || "").trim(), pl = url.searchParams.get("plat") || "", tr = url.searchParams.get("tier"), uid = url.searchParams.get("uid") || "";
+        const page = Math.max(0, Number(url.searchParams.get("page")) || 0), per = 20;
+        const [nm, tg] = q.split("#"), tag = (tg || "").replace(/m$/i, "");
+        const W = "WHERE (?='' OR uid=?) AND (?='' OR name LIKE ? OR uid=?) AND (?='' OR tag=?) AND (?='' OR plat=?) AND (?='' OR tier=?)";
+        const args = [uid, uid, nm || "", "%" + (nm || "") + "%", q, tag, tag, pl, pl, tr ?? "", Number(tr) || 0];
+        const n = this.sql.exec("SELECT COUNT(*) n FROM replays " + W, ...args).toArray()[0].n;
+        const rows = this.sql.exec("SELECT id,uid,name,tag,apm,lines,tier,created,ip,plat FROM replays " + W + " ORDER BY id DESC LIMIT ? OFFSET ?", ...args, per, page * per).toArray();
+        return json({ ok: true, n, per, page, rows });
+      }
+      if (a === "players") {   // 玩家排行：分頁＋搜尋
+        const q = (url.searchParams.get("q") || "").trim(), page = Math.max(0, Number(url.searchParams.get("page")) || 0), per = 15, sort = url.searchParams.get("sort") === "last" ? "last" : url.searchParams.get("sort") === "apm" ? "apm" : "n";
+        const nm = q.split("#")[0];
+        const W = "WHERE (?='' OR name LIKE ? OR uid=?)", args = [nm, "%" + nm + "%", q];
+        const n = this.sql.exec("SELECT COUNT(DISTINCT uid) n FROM replays " + W, ...args).toArray()[0].n;
+        const rows = this.sql.exec("SELECT uid,MAX(name) name,MAX(tag) tag,GROUP_CONCAT(DISTINCT plat) plat,COUNT(*) n,MAX(apm) apm,ROUND(AVG(apm),1) avg,MAX(created) last,MIN(tier) t0,MAX(tier) t1,COUNT(DISTINCT ip) ips FROM replays " + W + " GROUP BY uid ORDER BY " + sort + " DESC LIMIT ? OFFSET ?", ...args, per, page * per).toArray();
+        return json({ ok: true, n, per, page, rows });
       }
       if (a === "config" && request.method === "POST") {
         const b = await request.json().catch(() => ({}));
