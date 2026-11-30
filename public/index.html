@@ -810,11 +810,21 @@ function bombFx(rows,cells){SND.boom(rows.length);shake=Math.max(shake,8+rows.le
 function incomingFx(n,from){fly(from?cardCv(from):$('foes'),$('meter').parentNode,true,n)}
 /* 選單背景：AI 頭像流星（開打就停，比賽結束回選單再開始） */
 setTimeout(function sky(){const cv=document.getElementById('sky');if(!cv||matchMedia('(prefers-reduced-motion:reduce)').matches){if(cv)cv.remove();return}
+  const SKYG=['啊啊啊～','讓開讓開！','好高喔～','來玩一場吧！','按 START 跟我對戰','下面是誰？','誰推我！','我要降落了'],   // 流星對話：通用＋各家梗
+    SKYB={'ChatGPT 6':['我正在墜落…這是預期行為嗎？','降落中，請稍候'],'Claude 5.5':['我得先確認一下…我在掉嗎？','這個落點要謹慎評估'],'Gemini 4':['抱歉，我只是個語言模型～','雙子星同時降落！'],'Grok 4.7':['自由落體，夠酷吧','這速度才叫真實'],
+    'DeepSeek V4':['深度思考中…等等我在掉','已深潛到底'],'Qwen 3':['第一千個問題：我在哪？'],'Llama 4':['咩～開源降落傘呢？'],'Mistral':['順著季風飄～'],'Copilot':['副駕駛呼叫機長！'],'Kimi K2':['從月亮滑下來了～'],'GLM 5':['腦袋有點暈…'],'ERNIE 5':['筆墨隨風落'],
+    'Doubao':['包子掉地上了！'],'MiniMax':['大小一起掉～'],'Veo 3.1':['這鏡頭要慢動作'],'Kling 3':['叮叮叮～'],'Seedance 2':['落地就發芽'],'Runway 4.5':['Action！'],'Hailuo 2.3':['海螺嗚嗚～'],'Luma Ray 3':['我在發光嗎？'],'Pika':['閃電降落！'],
+    'IE 11':['我…還在…載入…','等等，我先更新一下'],'Perplexity':['正在搜尋降落地點…'],'Cursor':['Tab 自動補完降落'],'Manus':['代理人自動降落中'],'NotebookLM':['本集 Podcast：墜落'],'Hugging Face':['誰來接住我～抱抱']};
   const ctx=cv.getContext('2d'),IM={},keys=Object.keys(AVSVG);let W=0,H=0,dpr=1,M=[],last=0,spawnT=0,on=true;
   const img=k=>{if(IM[k])return IM[k];const i=new Image();i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="96" height="96"><defs>${AVDEFS}</defs>${AVSVG[k]}</svg>`);IM[k]=i;return i};
   const size=()=>{dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr};size();addEventListener('resize',size);
   function add(){const k=keys[Math.random()*keys.length|0],s=(Math.min(W,H)<600?26:34)*(.75+Math.random()*.5),sp=(.22+Math.random()*.2)*(W<600?.8:1);   // 從右上往左下劃過
-    const x=W*(.05+Math.random()*1.25),y=-s-Math.random()*H*.2;M.push({k,x,y,s,vx:-sp*.85,vy:sp,rot:Math.random()*6,vr:(Math.random()-.5)*.003,life:0,tr:[]});img(k)}
+    const x=W*(.05+Math.random()*1.25),y=-s-Math.random()*H*.2;const talking=M.filter(m=>m.say).length,pool=(SKYB[k]||[]).concat((SKYB[k]?[]:SKYG)),say=talking<2&&Math.random()<.4?(Math.random()<.7&&SKYB[k]?SKYB[k][Math.random()*SKYB[k].length|0]:SKYG[Math.random()*SKYG.length|0]):null;
+    M.push({k,x,y,s,vx:-sp*.85,vy:sp,rot:Math.random()*6,vr:(Math.random()-.5)*.003,life:0,tr:[],say,st:0});img(k)}
+  function bub(m){if(!m.say)return;if(m.y>30)m.st+=16;const t=m.st,a=t<200?t/200:t>2600?Math.max(0,1-(t-2600)/300):1;if(a<=0)return;   // 對話泡泡：出現約 2.8 秒
+    const fs=W<600?11:13;ctx.font=`700 ${fs}px Rubik,"Noto Sans TC",system-ui,sans-serif`;const tw=ctx.measureText(m.say).width,pw=tw+fs*1.1,ph=fs*2,bx=Math.min(W-pw-4,m.x+m.s*.45),by=Math.max(4,m.y-m.s*.5-ph-6);
+    ctx.globalAlpha=a;ctx.fillStyle='rgba(255,255,255,.95)';ctx.strokeStyle='rgba(30,40,60,.85)';ctx.lineWidth=2;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(bx,by,pw,ph,ph/2);else ctx.rect(bx,by,pw,ph);ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.moveTo(bx+10,by+ph-1);ctx.lineTo(m.x+m.s*.2,m.y-m.s*.35);ctx.lineTo(bx+22,by+ph-1);ctx.fill();ctx.fillStyle='#1e283c';ctx.textBaseline='middle';ctx.fillText(m.say,bx+fs*.55,by+ph/2+1);ctx.globalAlpha=1}
   function frame(t){const dt=Math.min(50,t-(last||t));last=t;const play=!(g&&g.running)&&!document.hidden;
     if(play!==on){on=play;cv.classList.toggle('off',!on)}
     if(on){spawnT-=dt;if(spawnT<=0&&M.length<12){add();spawnT=420+Math.random()*700}}
@@ -824,7 +834,8 @@ setTimeout(function sky(){const cv=document.getElementById('sky');if(!cv||matchM
       for(const m of M){const t0=m.tr[0];if(t0){const gr=ctx.createLinearGradient(t0[0],t0[1],m.x,m.y);gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(1,'rgba(255,255,255,.75)');   // 尾巴
           ctx.strokeStyle=gr;ctx.lineCap='round';ctx.lineWidth=m.s*.42;ctx.beginPath();ctx.moveTo(t0[0],t0[1]);ctx.lineTo(m.x,m.y);ctx.stroke();ctx.lineWidth=m.s*.16;ctx.strokeStyle='rgba(255,255,255,.9)';ctx.beginPath();ctx.moveTo((t0[0]+m.x*2)/3,(t0[1]+m.y*2)/3);ctx.lineTo(m.x,m.y);ctx.stroke()}
         const i=IM[m.k];ctx.save();ctx.translate(m.x,m.y);ctx.shadowColor='rgba(255,255,255,.9)';ctx.shadowBlur=m.s*.5;ctx.beginPath();ctx.arc(0,0,m.s/2+2,0,7);ctx.fillStyle='#fff';ctx.fill();ctx.shadowBlur=0;
-        if(i&&i.complete)ctx.drawImage(i,-m.s/2,-m.s/2,m.s,m.s);ctx.restore()}}
+        if(i&&i.complete)ctx.drawImage(i,-m.s/2,-m.s/2,m.s,m.s);ctx.restore()}
+      for(const m of M)bub(m)}
     requestAnimationFrame(frame)}
   requestAnimationFrame(frame)},0);   // 延後執行：AVSVG 定義在後面
 function setPhase(ph){const r=document.documentElement;if((r.dataset.phase||'')!==ph){if(ph)r.dataset.phase=ph;else delete r.dataset.phase}}
