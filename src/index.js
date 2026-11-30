@@ -126,7 +126,7 @@ const DEFAULTS = {
   recording: true,       // 接收玩家上傳的錄影
   ghosts: true,          // 單人／補位使用錄影對手
   maxPerTier: 300,       // 每個等級最多保留幾筆
-  maxDays: 30,           // 超過幾天自動刪除
+  maxDays: 30,           // 超過幾天自動刪除（0＝永久保留）
   uidPerDay: 30,         // 同一玩家每天最多上傳幾筆
   ipPerDay: 80,          // 同一 IP 每天最多上傳幾筆
   maxPps: 4.5,           // 每秒放置方塊上限（超過視為外掛／AI）
@@ -183,7 +183,7 @@ export class Archive extends DurableObject {
 
   pruneOld() {
     const c = this.cfg();
-    this.sql.exec("DELETE FROM replays WHERE created < ?", Date.now() - c.maxDays * 86400000);
+    if (c.maxDays > 0) this.sql.exec("DELETE FROM replays WHERE created < ?", Date.now() - c.maxDays * 86400000);   // 0＝永久保留
     for (let t = 0; t < TIERS.length; t++) {
       for (const pl of ["m", "pc", ""]) this.sql.exec("DELETE FROM replays WHERE tier=? AND plat=? AND id NOT IN (SELECT id FROM replays WHERE tier=? AND plat=? ORDER BY created DESC LIMIT ?)", t, pl, t, pl, c.maxPerTier);
     }
@@ -222,8 +222,12 @@ export class Archive extends DurableObject {
       for (let i = 1; i < rec.length; i++) if (rec[i][0] < rec[i - 1][0]) return json({ ok: false, why: "bad" }, 400);
       const dur = Math.max(1, rec[rec.length - 1][0]) / 1000;
       const pps = rec.length / dur, apm = (Math.max(0, Number(b.sent) || 0) / dur) * 60;
-      if (pps > c.maxPps || apm > c.maxApm || dur < 20) { this.bump("rej"); return json({ ok: false, why: "filtered" }); }
-      if (this.count("u:" + b.uid) >= c.uidPerDay || this.count("ip:" + ip) >= c.ipPerDay) { this.bump("rej"); return json({ ok: false, why: "rate" }); }
+      const rej = (why, detail) => { this.bump("rej"); this.bump("rej:" + why); const L = this.get("rejlog", []); L.unshift({ t: Date.now(), uid: b.uid, name: clean(b.name, 12) || "玩家", tag: clean(b.tag, 4), plat: b.plat === "pc" ? "pc" : "m", ip, why, d: detail }); this.put("rejlog", L.slice(0, 100)); return json({ ok: false, why: why === "pps" || why === "apm" || why === "short" ? "filtered" : "rate" }); };   // 擋下原因記錄，後台可查
+      if (pps > c.maxPps) return rej("pps", `每秒 ${pps.toFixed(2)} 塊（上限 ${c.maxPps}）`);
+      if (apm > c.maxApm) return rej("apm", `APM ${apm.toFixed(1)}（上限 ${c.maxApm}）`);
+      if (dur < 20) return rej("short", `只打了 ${dur.toFixed(1)} 秒`);
+      if (this.count("u:" + b.uid) >= c.uidPerDay) return rej("uid", `今天已上傳 ${this.count("u:" + b.uid)} 筆（上限 ${c.uidPerDay}）`);
+      if (this.count("ip:" + ip) >= c.ipPerDay) return rej("ip", `這個 IP 今天已上傳 ${this.count("ip:" + ip)} 筆（上限 ${c.ipPerDay}）`);
       this.bump("u:" + b.uid); this.bump("ip:" + ip); this.bump("upl");
       this.sql.exec("INSERT INTO replays(uid,name,tag,apm,lines,tier,created,ip,data,plat) VALUES(?,?,?,?,?,?,?,?,?,?)",
         b.uid, clean(b.name, 12) || "玩家", clean(b.tag, 4), Math.round(apm * 10) / 10, Math.max(0, b.lines | 0), tierOf(apm), Date.now(), ip, b.rec, b.plat === "pc" ? "pc" : "m");
@@ -308,7 +312,8 @@ export class Archive extends DurableObject {
         const players = this.sql.exec("SELECT COUNT(DISTINCT uid) n FROM replays").toArray()[0].n;
         const top = this.sql.exec("SELECT uid,name,tag,MAX(plat) plat,COUNT(*) n,MAX(apm) apm FROM replays GROUP BY uid ORDER BY n DESC LIMIT 15").toArray();
         let errs = []; try { errs = this.sql.exec("SELECT w,m,COUNT(*) n,MAX(t) t,s,v,ua,st FROM errs GROUP BY w,m ORDER BY t DESC LIMIT 40").toArray(); } catch (_) {}   // 同樣的錯誤合併計數
-        return json({ ok: true, cfg: c, days, tiers, total, recent, top: top.slice(0, 5), players, errs, tierEdges: TIERS, alerts: this.get("alerts", []), bans: this.get("bans", []).length, line: !!(this.env.LINE_TOKEN && this.env.LINE_TO) });
+        const rejWhy = {}; for (const k of ["pps", "apm", "short", "uid", "ip"]) rejWhy[k] = [0, 1, 2, 3, 4, 5, 6].reduce((a, i) => a + this.count("rej:" + k, new Date(Date.now() - i * 86400000).toISOString().slice(0, 10)), 0);
+        return json({ ok: true, rejlog: this.get("rejlog", []).slice(0, 50), rejWhy, cfg: c, days, tiers, total, recent, top: top.slice(0, 5), players, errs, tierEdges: TIERS, alerts: this.get("alerts", []), bans: this.get("bans", []).length, line: !!(this.env.LINE_TOKEN && this.env.LINE_TO) });
       }
       if (a === "replays") {   // 錄影庫：搜尋＋篩選＋分頁
         const q = (url.searchParams.get("q") || "").trim(), pl = url.searchParams.get("plat") || "", tr = url.searchParams.get("tier"), uid = url.searchParams.get("uid") || "";
