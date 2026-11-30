@@ -73,12 +73,12 @@ main{max-width:980px;margin:0 auto;padding:0 max(2vw,8px) 40px}
 .zbar i{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(#c9b6ff,#7c4dff);transition:height .25s}
 .zbar.ready i{animation:zReady 1s ease-in-out infinite}.zbar.ready{box-shadow:0 0 8px rgba(160,120,255,.9)}
 @keyframes zReady{50%{filter:brightness(1.5)}}
-.zbar b{display:none}
+.zbar b{display:none}.zbar[hidden]{display:none}
 @media(pointer:coarse){.zbar{width:12px}}
 .well.zburst{box-shadow:inset 0 0 0 2px #b79bff,0 0 22px rgba(140,100,255,.9);background:#1a1030}
 .well.zburst #cv{filter:hue-rotate(-20deg) saturate(.85) brightness(1.05)}
 .ztimer{position:absolute;left:50%;top:14%;transform:translateX(-50%);z-index:7;pointer-events:none;text-align:center;font:400 clamp(22px,6vw,36px)/1 "Lilita One",Rubik,sans-serif;color:#e6dcff;-webkit-text-stroke:5px #2a1060;paint-order:stroke fill}
-.ztimer small{display:block;font:900 clamp(11px,2.8vw,14px)/1.4 Rubik,sans-serif;-webkit-text-stroke:3px #2a1060;color:#cbb8ff}
+.ztimer small{display:block;white-space:nowrap;font:900 clamp(9px,2.3vw,13px)/1.4 Rubik,sans-serif;-webkit-text-stroke:3px #2a1060;color:#cbb8ff}
 .clabel.zl{color:#b98cff}
 .foe.zfoe .fw{box-shadow:inset 0 0 0 2px #b79bff,0 0 14px rgba(140,100,255,.9)}
 .meter{width:6px;background:#2a2d34;border-radius:4px;position:relative;overflow:hidden}
@@ -305,7 +305,7 @@ body[data-ctl=buttons] .gz{display:none}body:not([data-ctl=buttons]) .pad,body:n
 @media (prefers-reduced-motion:reduce){.well[data-ev],.clock.ev small{animation:none}}
 .cont.rev{display:block;margin:0 auto 8px;background:linear-gradient(180deg,#ff6b6b,#e0263a);color:#fff;-webkit-text-stroke:0;text-shadow:0 2px 0 rgba(0,0,0,.35);animation:ctaBounce 1.3s ease-in-out infinite}
 .cont.rev[hidden]{display:none}
-.mtog.m4{gap:4px}.mtog.m4 button{white-space:nowrap;min-height:clamp(24px,11cqi,32px)}
+.mtog.m4{gap:4px;grid-template-columns:minmax(0,1fr) minmax(0,1.45fr) minmax(0,1fr)}.mtog.m4 button{font-size:clamp(9px,4.3cqi,15px);letter-spacing:-.03em;padding:0 1px;overflow:hidden}.mtog.m4 button{white-space:nowrap;min-height:clamp(24px,11cqi,32px)}
 .mrank{white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:6px;font:900 clamp(12px,6cqi,15px)/1 Rubik,sans-serif;color:#fff;-webkit-text-stroke:3px #16181d;paint-order:stroke fill;margin-bottom:2px}
 .pips{display:inline-flex;gap:2px;-webkit-text-stroke:0}.pips i{flex:none;width:.62em;height:.62em;border-radius:50%;background:rgba(255,255,255,.28);border:2px solid #16181d}.pips i.on{background:radial-gradient(circle at 35% 35%,#fff7c2,#ffd23f 55%,#e09a00);box-shadow:0 0 5px rgba(255,210,63,.9)}
 .rk{white-space:nowrap;padding:2px 9px;border-radius:999px;border:2px solid #16181d;background:var(--rc,#8a90a6);color:#fff;-webkit-text-stroke:2px #16181d;paint-order:stroke fill;box-shadow:0 2px 0 #16181d}
@@ -413,7 +413,7 @@ body[data-ctl=buttons] .gz{display:none}body:not([data-ctl=buttons]) .pad,body:n
               <label><span>AI 人數</span><select id="ainum" aria-label="AI 人數"><option value="1">1 對 1</option><option value="2">2 AI・3 人戰</option><option value="3">3 AI・4 人戰</option><option value="4">4 AI・5 人戰</option><option value="5">5 AI・6 人戰</option></select></label>
               <label id="lvlRow" hidden><span>對手等級</span><select id="lvl" aria-label="對手等級"></select></label>
             </div>
-            <div class="mtog m4"><button data-tog="bomb">炸彈</button><button data-tog="ev">特殊事件</button><button data-tog="dig">挖掘</button><button data-tog="timed" id="togTimed">限時</button></div>
+            <div class="mtog m4"><button data-tog="bomb">炸彈</button><button data-tog="ev">特殊事件</button><button data-tog="zon">爆發</button><button data-tog="dig">挖掘</button><button data-tog="timed" id="togTimed">限時</button></div>
             <button class="start" id="bSolo">START</button>
             <button class="mbtn" data-go="quick">快速配對</button>
             <button class="mbtn" data-go="room">好友房</button>
@@ -431,11 +431,11 @@ body[data-ctl=buttons] .gz{display:none}body:not([data-ctl=buttons]) .pad,body:n
               <button class="mbtn" id="bInv" hidden>複製邀請連結</button>
               <button class="mbtn red" id="bLeave">離開房間</button>
             </div>
-            <div class="mtog m4"><button data-tog="fill">補位</button><button data-tog="bomb">炸彈</button><button data-tog="ev">特殊事件</button><button data-tog="dig">挖掘</button></div>
+            <div class="mtog m4"><button data-tog="fill">補位</button><button data-tog="bomb">炸彈</button><button data-tog="ev">特殊事件</button><button data-tog="zon">爆發</button><button data-tog="dig">挖掘</button></div>
             <button class="mbtn gray" data-go="main" id="bRoomBack">返回</button>
           </div>
           <p class="mst" id="st"></p>
-          <input type="checkbox" id="timed" hidden><input type="checkbox" id="dig" hidden><input type="checkbox" id="fill" hidden><input type="checkbox" id="bomb" hidden><input type="checkbox" id="ev" hidden>
+          <input type="checkbox" id="timed" hidden><input type="checkbox" id="dig" hidden><input type="checkbox" id="fill" hidden><input type="checkbox" id="bomb" hidden><input type="checkbox" id="zon" hidden><input type="checkbox" id="ev" hidden>
         </div>
         <div class="ov" id="ov" hidden><h2 id="ovT"></h2><p id="ovP"></p><button class="go" id="ovB" hidden>再來一局</button></div>
       </div>
@@ -602,10 +602,10 @@ function hit(t,r,x,y){const m=SH[t][r];for(let i=0;i<m.length;i++)for(let j=0;j<
 function spawn(t){const p={t,r:0,x:t==='O'?4:3,y:0};if(hit(t,0,p.x,p.y)){p.y=-1;if(hit(t,0,p.x,p.y)){g.cur=null;ko();return}}g.cur=p;g.lock=0;g.resets=0;g.lastRot=false;g.drop=0}
 function fullOwn(){const f=[];for(let r=0;r<ROWS;r++)if(g.board[r].every(v=>v)&&!g.board[r].every(isG))f.push(r);return f}
 /* ---------- 爆發時間（Zone）：消行集氣，按 F 停止時間；期間消掉的行疊在底部，結束一次送出 ---------- */
-const ZGAIN=7,ZMIN=50,ZDUR=8000;
+const ZGAIN=7,ZMIN=50,ZDUR=8000;let ZON=false;   // ZON：選單「爆發」開關
 function zoneOn(){return !!(g&&g.zone)}
 function zoneUI(){const z=g.zm||0;$('zfill').style.height=z+'%';$('zbar').classList.toggle('ready',z>=ZMIN&&!g.zone&&g.running)}
-function zoneStart(){if(!g.running||g.out||g.zone||(g.zm||0)<ZMIN||g.respawn>0)return;g.zone={t:0,dur:ZDUR*g.zm/100,n:0};g.zm=0;zoneUI();
+function zoneStart(){if(!ZON||!g.running||g.out||g.zone||(g.zm||0)<ZMIN||g.respawn>0)return;g.zone={t:0,dur:ZDUR*g.zm/100,n:0};g.zm=0;zoneUI();
   document.querySelector('.well').classList.add('zburst');let t=document.getElementById('ztimer');if(!t){t=document.createElement('div');t.id='ztimer';t.className='ztimer';document.querySelector('.well').appendChild(t)}t.hidden=false;
   SND.zoneIn();if(g.mode==='online')pres({z:1})}
 function zoneRows(){return g.board.filter(r=>r.every(v=>v===10)).length}
@@ -656,7 +656,7 @@ function lockPiece(){
     g.combo++;a+=COMBO[Math.min(g.combo,COMBO.length-1)];pts+=50*Math.max(0,g.combo);
     if(!g.zone&&g.board.every((r,i)=>full.includes(i)||r.every(v=>!v||isG(v)))&&g.board.some((r,i)=>!full.includes(i)&&r.every(v=>!v))){a+=10;pts+=2000;label+='全清 '}
     label+=tsName+(n>4?n+'消':['','一消','二消','三消','四消'][n]);if(g.combo>0)label+=` ${g.combo}連擊`;
-    g.lines+=n;if(!g.zone){g.zm=Math.min(100,(g.zm||0)+n*ZGAIN+(ts?ZGAIN:0)+(n>=4?ZGAIN:0));zoneUI()}
+    g.lines+=n;if(ZON&&!g.zone){g.zm=Math.min(100,(g.zm||0)+n*ZGAIN+(ts?ZGAIN:0)+(n>=4?ZGAIN:0));zoneUI()}
   }else{if(g.combo>=1)myCombo(0);g.combo=-1;if(ts)label=tsName}
   g.score+=Math.round(pts*lv);if(evOn('x2'))a*=2;if(g.zone)a=0;   // 爆發中的攻擊改在結束時一次送
   while(a>0&&g.incoming.length){const k=Math.min(a,g.incoming[0].n);a-=k;g.incoming[0].n-=k;if(!g.incoming[0].n)g.incoming.shift()}
@@ -895,7 +895,7 @@ setTimeout(function sky(){const cv=document.getElementById('sky');if(!cv||matchM
 function setPhase(ph){const r=document.documentElement;if((r.dataset.phase||'')!==ph){if(ph)r.dataset.phase=ph;else delete r.dataset.phase}}
 function fillDig(){for(let r=ROWS-DIGROWS;r<ROWS;r++){g.board[r]=gRow(g)}}
 function startGame(mode,opt){
-  opt=opt||{};BOMB=!!opt.bomb;closeMenu();musStop();clearInterval(cdTimer);for(const id of['clabel'])$(id).classList.add('fade');myCombo(0);g.zm=0;g.zone=null;try{zoneUI();document.querySelector('.well').classList.remove('zburst');const zt=document.getElementById('ztimer');if(zt)zt.hidden=true}catch(_){}$('clockLab').textContent=opt.dig?'時間・挖掘':'時間';try{document.querySelector('.hud').scrollIntoView({behavior:'smooth',block:'start'})}catch(_){}setPhase('');
+  opt=opt||{};BOMB=!!opt.bomb;ZON=!!opt.zon;$('zbar').hidden=!ZON;closeMenu();musStop();clearInterval(cdTimer);for(const id of['clabel'])$(id).classList.add('fade');myCombo(0);g.zm=0;g.zone=null;try{zoneUI();document.querySelector('.well').classList.remove('zburst');const zt=document.getElementById('ztimer');if(zt)zt.hidden=true}catch(_){}$('clockLab').textContent=opt.dig?'時間・挖掘':'時間';try{document.querySelector('.hud').scrollIntoView({behavior:'smooth',block:'start'})}catch(_){}setPhase('');
   reset(mode);AIS=[];netAIs=new Map();clearCards();g.rec=[];g.recStop=false;g.kb=0;g.tc=0;g.target=null;g.dl=[];g.out=false;g.pl=0;g.lastHit=null;
   if(mode==='solo'&&opt.foe==='ghost'){const n=Math.max(1,Math.min(5,opt.ainum|0||1)),gl=opt.ghosts||[],aiNm=aiNames(5);for(let i=1;i<=n;i++){const gh=gl[i-1],gs=gh?starsOf(gh.apm):(opt.star||Math.min(myStars(),BEST)),lv=STARLV[gs]||'ai2';AIS.push(Object.assign(aiMake('ai'+i,lv,!!opt.dig,gh?gh.name+(gh.tag?'#'+gh.tag:'')+(gh.pl==='m'?'M':''):tierName(aiNm[i-1],lvIdx(lv)),gh?gh.rec:null,gs),{gh:gh||null,lv}))}opt.timed=true}
   if(mode==='solo'&&AIL[opt.foe]){const n=Math.max(1,Math.min(5,opt.ainum|0||1));const nm=opt.revBase&&n===1?[opt.revBase]:aiNames(n);for(let i=1;i<=n;i++)AIS.push(evoApply(Object.assign(aiMake('ai'+i,opt.foe,!!opt.dig,tierName(nm[i-1],lvIdx(opt.foe))),{lv:opt.foe}),nm[i-1],lvIdx(opt.foe)));opt.timed=true}
@@ -907,7 +907,7 @@ function startGame(mode,opt){
   audioReady(()=>{if(cdTok!==CDTOK)return;overlay('3',cdSub);try{bossFx()}catch(e){repErr(e,'boss')}if(AC){if(MG){const t=AC.currentTime;MG.gain.cancelScheduledValues(t);MG.gain.setValueAtTime(0,t);MG.gain.setValueAtTime(musOn?.5:0,t+2)}SND.count(false,.03);SND.count(false,.73);SND.count(false,1.43);SND.whistle(2.13)}   // 3、2、1 嗶＋開始哨聲，排在音訊時間軸上
   cdTimer=setInterval(()=>{n--;if(n>0){overlay(String(n),'')}else{clearInterval(cdTimer);overlay(null);g.running=true;next();if(musOn)musStart();if(mode==='online')pres({st:'play',b:enc(),dl:[],out:false,pl:0,s:0,l:0,h:0})}},700);});
 }
-const soloOpt=()=>({timed:$('timed').checked,dig:$('dig').checked,bomb:$('bomb').checked,ev:$('ev').checked,foe:$('foe').value,ainum:+$('ainum').value,star:Math.min(BEST,+$('lvl').value||0)});
+const soloOpt=()=>({timed:$('timed').checked,dig:$('dig').checked,bomb:$('bomb').checked,ev:$('ev').checked,zon:$('zon').checked,foe:$('foe').value,ainum:+$('ainum').value,star:Math.min(BEST,+$('lvl').value||0)});
 const ordinal=n=>n+(n===1?'ST':n===2?'ND':n===3?'RD':'TH');
 function ko(){
   if(g.zone)zoneEnd(true);
@@ -1226,7 +1226,7 @@ function aiCommit(a,b){
   if(n){b=b.filter((_,i)=>!full.includes(i));let k=0;while(k<n&&b.length&&b[b.length-1].every(v=>v===8)){b.pop();k++}while(b.length<ROWS)b.unshift(Array(COLS).fill(0));
     let atk=[0,0,1,2,4][n4]+Math.max(0,n-4)+(boomN>=2?1:0);if(evOn('x2'))atk*=2;const hard=n>=4,b2b=hard&&a.b2b;if(b2b)atk+=1;a.b2b=hard;a.combo++;a.mxc=Math.max(a.mxc||0,a.combo);if(n>=4)a.q4=(a.q4||0)+1;atk+=COMBO[Math.min(a.combo,COMBO.length-1)];a.lines+=n;
     while(atk>0&&a.incoming.length){const q=Math.min(atk,a.incoming[0].n);atk-=q;a.incoming[0].n-=q;if(!a.incoming[0].n)a.incoming.shift()}
-    if(a.zone){a.zone.acc+=atk;atk=0}else{a.zm=Math.min(100,(a.zm||0)+n*ZGAIN+(n>=4?ZGAIN:0))}   // AI 也會集氣、爆發
+    if(a.zone){a.zone.acc+=atk;atk=0}else if(ZON){a.zm=Math.min(100,(a.zm||0)+n*ZGAIN+(n>=4?ZGAIN:0))}   // AI 也會集氣、爆發
     if(atk>0)aiSend(a,atk);
     a.lb=(b2b?'B2B|':'')+'|'+(n>4?n+' LINES':['','SINGLE','DOUBLE','TRIPLE','QUAD'][n]);a.lq++;a.cb=a.combo;
   }else{a.combo=-1;a.board=b;if(b.slice(0,HID).some(r=>r.some(v=>v))){aiKO(a);return false}}
@@ -1419,14 +1419,14 @@ function maybeGo(){
   (async()=>{const gl=nAI?await fetchGhosts(nAI):[],ais=[],aiN=aiNames(5);hostGhosts={};
     for(let i=1;i<=nAI;i++){const gh=gl[i-1],id='ai'+i;ais.push({id,name:gh?gh.name+(gh.tag?'#'+gh.tag:'')+(gh.pl==='m'?'M':''):tierName(aiN[i-1],1,true),lv:'ai2',sr:gh?starsOf(gh.apm):2});if(gh)hostGhosts[id]=gh}
     if(!M||g.running){goSent=false;return}
-    goGr={ids,ais,dig:$('dig').checked,bomb:$('bomb').checked,ev:$('ev').checked,seed:rnd(1e9)};M.emit('go',{...goGr,host:me}).catch(()=>{goSent=false})})();
+    goGr={ids,ais,dig:$('dig').checked,bomb:$('bomb').checked,ev:$('ev').checked,zon:$('zon').checked,seed:rnd(1e9)};M.emit('go',{...goGr,host:me}).catch(()=>{goSent=false})})();
 }
 let hostGhosts={};
 function onGo(m){const d=m.data||{};if(!ready||g.running)return;if(!(m.sameTab||m.peer===hostId()))return;if(!Array.isArray(d.ids)||!d.ids.includes(me))return;begin({...d,host:m.sameTab?me:m.peer})}
 function begin(d){
   const ais=(Array.isArray(d.ais)?d.ais:[]).slice(0,5).filter(r=>r&&/^ai[1-5]$/.test(r.id)).map(r=>({id:r.id,name:String(r.name||'AI').slice(0,17),lv:AIL[r.lv]?r.lv:'ai2'}));
   ready=false;goSent=false;expect=null;$('bReady').textContent='準備';$('bReady').classList.remove('idle');
-  startGame('online',{timed:true,dig:!!d.dig,bomb:!!d.bomb,ev:!!d.ev,seed:d.seed|0,ais,host:d.host,humans:Math.max(1,Math.min(6,(d.ids||[]).length))});
+  startGame('online',{timed:true,dig:!!d.dig,bomb:!!d.bomb,ev:!!d.ev,zon:!!d.zon,seed:d.seed|0,ais,host:d.host,humans:Math.max(1,Math.min(6,(d.ids||[]).length))});
   if(d.host===me&&goGr)pres({gr:goGr});
 }
 function onAtk(m){
@@ -1483,8 +1483,8 @@ function menuPane(p){for(const x of document.querySelectorAll('.menu .pane'))x.h
 function openMenu(tab,msg){$('menu').hidden=false;overlay(null);menuPane(tab==='room'?'room':tab==='quick'?'quick':'main');const mm=$('menuMsg');mm.textContent=msg||'';mm.hidden=!msg;$('bSolo').textContent=msg&&tab!=='room'?'AGAIN':'START';if(AC)musMenuOn()}
 function closeMenu(){$('menu').hidden=true}
 for(const b of document.querySelectorAll('[data-go]'))b.addEventListener('click',()=>{menuPane(b.dataset.go);if(b.dataset.go==='main'&&LB)stopMM()});
-for(const k of['bomb','ev','dig']){const v=lsGet('bb-tog-'+k);if(v!==null)$(k).checked=v==='1'}
-for(const b of document.querySelectorAll('[data-tog]'))b.addEventListener('click',()=>{if(b.disabled)return;const c=$(b.dataset.tog);c.checked=!c.checked;if(['bomb','ev','dig'].includes(b.dataset.tog))lsSet('bb-tog-'+b.dataset.tog,c.checked?'1':'0');c.dispatchEvent(new Event('change'));syncMenu()});
+for(const k of['bomb','ev','dig','zon']){const v=lsGet('bb-tog-'+k);if(v!==null)$(k).checked=v==='1'}
+for(const b of document.querySelectorAll('[data-tog]'))b.addEventListener('click',()=>{if(b.disabled)return;const c=$(b.dataset.tog);c.checked=!c.checked;if(['bomb','ev','dig','zon'].includes(b.dataset.tog))lsSet('bb-tog-'+b.dataset.tog,c.checked?'1':'0');c.dispatchEvent(new Event('change'));syncMenu()});
 $('foe').onchange=syncMenu;
 if(!SRV){$('optGhost').remove()}
 $('bLeave').onclick=async()=>{await leaveRoom();st('已離開房間。');syncMenu()};
