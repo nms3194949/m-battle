@@ -99,7 +99,7 @@ dialog#rp::backdrop{background:rgba(12,16,30,.55)}
 .rp-side{display:grid;gap:8px;flex:1}
 .rp-stat{background:#f4f6fa;border-radius:10px;padding:8px 12px}.rp-stat span{display:block;font-size:12px;color:var(--mut)}.rp-stat b{font-size:20px;font-variant-numeric:tabular-nums}
 #rpBar{width:100%;margin-top:12px;accent-color:var(--acc)}
-.scwrap{position:relative}#sc{width:100%;height:auto;display:block}
+.scwrap{position:relative}#sc{width:100%;max-width:820px;height:auto;display:block;margin:0 auto}
 #sc .pt{cursor:pointer;transition:r .12s}#sc .pt:hover{r:8}
 #sc text{font-size:12px;fill:#687083}#sc .ax{stroke:#cfd4df}#sc .gd{stroke:#eef0f5}
 .sctip{position:absolute;pointer-events:none;background:#14161c;color:#fff;font-size:12px;padding:6px 9px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-115%)}
@@ -243,8 +243,10 @@ dialog#rp::backdrop{background:rgba(12,16,30,.55)}
         <h2>速度 × 攻擊 散布圖 <small id="scN"></small></h2>
         <p class="sub">每個點是一筆錄影。離大部分點很遠、或靠近虛線（上限）的點最可疑，點一下就能回放確認。</p>
         <div class="tools"><div class="legend"><span><i style="background:#2f6bff"></i>電腦</span><span><i style="background:#ff8a1f"></i>手機</span><span><i style="background:none;border:2px dashed #d6143a;width:14px;height:0;border-radius:0"></i>目前上限</span></div><span class="sp" style="flex:1"></span>
+          <label class="row" style="display:flex;gap:6px;align-items:center;font-size:13px;color:var(--mut)"><input type="checkbox" id="scLim" style="min-height:0;width:16px;height:16px"> 拉遠看上限</label>
           <select id="scPlat" aria-label="平台"><option value="">全部平台</option><option value="pc">只看電腦</option><option value="m">只看手機</option></select></div>
-        <div class="scwrap"><svg id="sc" viewBox="0 0 720 420" role="img" aria-label="速度與攻擊散布圖"></svg><div class="sctip" id="scTip" hidden></div></div>
+        <div class="scwrap"><svg id="sc" viewBox="0 0 720 360" role="img" aria-label="速度與攻擊散布圖"></svg><div class="sctip" id="scTip" hidden></div></div>
+        <p class="sub" id="scOff" style="margin:6px 0 0;text-align:center;color:#d6143a"></p>
       </section>
     </div>
 
@@ -363,20 +365,25 @@ async function loadDist(){let d;try{d=await api('dist')}catch(_){return}const c=
 /* 散布圖 */
 let SC=[],SCC={};
 async function loadScatter(){let d;try{d=await api('points')}catch(_){return}SC=d.rows||[];SCC=cfg;drawScatter()}
-function drawScatter(){const pl=$('scPlat').value,pts=SC.filter(r=>!pl||r.plat===pl),W=720,H=420,L=52,R=16,T=14,B=44;
-  const xmax=Math.max(1,Math.ceil(Math.max(SCC.maxPps||4.5,SCC.maxPpsM||3.5,...pts.map(r=>r.pps))*1.08*2)/2),ymax=Math.max(20,Math.ceil(Math.max(SCC.maxApm||160,...pts.map(r=>r.apm))*1.05/20)*20);
+function drawScatter(){const pl=$('scPlat').value,pts=SC.filter(r=>!pl||r.plat===pl),W=720,H=360,L=52,R=16,T=14,B=44;
+  const wide=$('scLim').checked,dx=Math.max(0,...pts.map(r=>r.pps)),dy=Math.max(0,...pts.map(r=>r.apm));   // 預設依資料縮放；勾「拉遠看上限」才把上限一起框進來
+  const nice=(v,steps)=>{for(const s of steps)if(v<=s)return s;return Math.ceil(v/steps[steps.length-1])*steps[steps.length-1]};
+  const xmax=wide?nice(Math.max(SCC.maxPps||4.5,SCC.maxPpsM||3.5,dx)*1.08,[1,2,3,4,5,6,8,10]):nice(Math.max(.5,dx*1.25),[.5,1,1.5,2,2.5,3,4,5,6,8,10]);
+  const ymax=wide?nice(Math.max(SCC.maxApm||160,dy)*1.05,[20,40,60,80,100,120,160,200,240,300]):nice(Math.max(10,dy*1.25),[10,20,30,40,50,60,80,100,120,160,200,240,300]);
   const X=v=>L+v/xmax*(W-L-R),Y=v=>H-B-v/ymax*(H-T-B);let g='';
-  for(let v=0;v<=xmax+1e-9;v+=xmax>6?1:.5){g+=`<line class="gd" x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H-B}"/><text x="${X(v)}" y="${H-B+18}" text-anchor="middle">${v}</text>`}
-  const ys=ymax>200?40:20;for(let v=0;v<=ymax;v+=ys){g+=`<line class="gd" x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end">${v}</text>`}
+  const xs=xmax<=1?.1:xmax<=2?.25:xmax<=6?.5:1;for(let v=0;v<=xmax+1e-9;v+=xs){g+=`<line class="gd" x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H-B}"/><text x="${X(v)}" y="${H-B+18}" text-anchor="middle">${+v.toFixed(2)}</text>`}
+  const ys=ymax<=20?2:ymax<=60?10:ymax<=200?20:40;for(let v=0;v<=ymax+1e-9;v+=ys){g+=`<line class="gd" x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end">${+v.toFixed(2)}</text>`}
   g+=`<line class="ax" x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}"/><line class="ax" x1="${L}" x2="${L}" y1="${T}" y2="${H-B}"/>`;
   g+=`<text x="${(L+W-R)/2}" y="${H-6}" text-anchor="middle">每秒放置方塊（速度）</text><text transform="translate(14 ${(T+H-B)/2}) rotate(-90)" text-anchor="middle">每分鐘攻擊（APM）</text>`;
   const lim=(x1,y1,x2,y2,c,t,tx,ty)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="1.6" stroke-dasharray="6 5"/><text x="${tx}" y="${ty}" style="fill:${c};font-weight:700">${t}</text>`;
-  if(!pl||pl==='pc')g+=lim(X(SCC.maxPps),T,X(SCC.maxPps),H-B,'#2f6bff','電腦上限 '+SCC.maxPps,X(SCC.maxPps)+4,T+12);
-  if(!pl||pl==='m')g+=lim(X(SCC.maxPpsM),T,X(SCC.maxPpsM),H-B,'#ff8a1f','手機上限 '+SCC.maxPpsM,X(SCC.maxPpsM)+4,T+28);
-  g+=lim(L,Y(SCC.maxApm),W-R,Y(SCC.maxApm),'#d6143a','攻擊上限 '+SCC.maxApm,L+6,Y(SCC.maxApm)-6);
+  const off=[];
+  if(!pl||pl==='pc'){if(SCC.maxPps<=xmax)g+=lim(X(SCC.maxPps),T,X(SCC.maxPps),H-B,'#2f6bff','電腦上限 '+SCC.maxPps,X(SCC.maxPps)+4,T+12);else off.push('電腦速度上限 '+SCC.maxPps+' →')}
+  if(!pl||pl==='m'){if(SCC.maxPpsM<=xmax)g+=lim(X(SCC.maxPpsM),T,X(SCC.maxPpsM),H-B,'#ff8a1f','手機上限 '+SCC.maxPpsM,X(SCC.maxPpsM)+4,T+28);else off.push('手機速度上限 '+SCC.maxPpsM+' →')}
+  if(SCC.maxApm<=ymax)g+=lim(L,Y(SCC.maxApm),W-R,Y(SCC.maxApm),'#d6143a','攻擊上限 '+SCC.maxApm,L+6,Y(SCC.maxApm)-6);else off.push('攻擊上限 '+SCC.maxApm+' ↑');
+  $('scOff').textContent=off.length?'超出目前範圍的上限：'+off.join('・')+'（勾「拉遠看上限」可一起顯示）':'';
   g+=pts.map(r=>`<circle class="pt" data-id="${r.id}" cx="${X(r.pps).toFixed(1)}" cy="${Y(r.apm).toFixed(1)}" r="5" fill="${r.plat==='m'?'#ff8a1f':'#2f6bff'}" fill-opacity=".55" stroke="#fff" stroke-width="1"/>`).join('');
   $('sc').innerHTML=g;$('scN').textContent=`${pts.length} 筆`}
-$('scPlat').onchange=drawScatter;
+$('scPlat').onchange=drawScatter;$('scLim').onchange=drawScatter;
 $('sc').addEventListener('click',e=>{const c=e.target.closest('.pt');if(c)openReplay(c.dataset.id)});
 $('sc').addEventListener('mousemove',e=>{const c=e.target.closest('.pt'),tp=$('scTip');if(!c){tp.hidden=true;return}const r=SC.find(x=>x.id==c.dataset.id),wr=$('sc').getBoundingClientRect(),b=c.getBoundingClientRect();
   tp.textContent=`${r.name}#${r.tag}${r.plat==='m'?'M':''}・速度 ${r.pps}・APM ${r.apm}`;tp.style.left=(b.left+b.width/2-wr.left)+'px';tp.style.top=(b.top-wr.top)+'px';tp.hidden=false});
