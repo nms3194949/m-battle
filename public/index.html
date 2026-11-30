@@ -26,7 +26,12 @@ body{margin:0;min-height:100svh;color:var(--ink);font:16px/1.5 Rubik,system-ui,s
   background:repeating-linear-gradient(135deg,rgba(255,255,255,.16) 0 18px,transparent 18px 36px),linear-gradient(170deg,var(--sky1),var(--sky2)) fixed;transition:background-color .5s}
 #sky{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1;transition:opacity .6s}#sky.off{opacity:0}
 header{padding:12px max(3vw,10px) 6px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center}
-h1{font:400 clamp(26px,6vw,38px)/1 "Lilita One",Rubik,sans-serif;margin:0;color:#fff;-webkit-text-stroke:5px var(--line);paint-order:stroke fill;letter-spacing:.02em;text-shadow:0 4px 0 var(--line)}
+h1{font:400 clamp(26px,6vw,38px)/1 "Lilita One",Rubik,sans-serif;margin:0;letter-spacing:.02em;position:relative;white-space:nowrap}
+/* 標題上色：配合網站圖示──Claude 橘 M＋奶油色 Battle，深磚紅描邊，M 上有葉片 */
+h1 span{display:inline-block;-webkit-text-stroke:6px #5e2414;paint-order:stroke fill;text-shadow:0 4px 0 #5e2414,0 6px 10px rgba(60,20,8,.3)}
+h1 .tm{color:#e8875f;font-size:1.12em;transform:rotate(-4deg)}
+h1 .tb{color:#fff3df}
+h1 .tleaf{position:absolute;left:-.32em;top:-.38em;width:.62em;height:.62em;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='1'%3E%3Cstop offset='0' stop-color='%239ef08a'/%3E%3Cstop offset='1' stop-color='%232f9a3e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M30 34C16 34 6 24 8 6C24 6 34 18 30 34Z' fill='url(%23a)' stroke='%235e2414' stroke-width='3'/%3E%3Cpath d='M28 31C22 22 16 15 10 9' stroke='%231f6a2c' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat;transform:rotate(-20deg);pointer-events:none}
 header small{font-weight:800;font-size:13px;color:#3d4a12}
 .snd{display:flex;gap:6px}.snd button{min-height:34px;font-size:13px;padding:0 10px}
 main{max-width:980px;margin:0 auto;padding:0 max(2vw,8px) 40px}
@@ -350,7 +355,7 @@ body[data-ctl=buttons] .gz{display:none}body:not([data-ctl=buttons]) .pad,body:n
 </head>
 <body>
 <canvas id="sky" aria-hidden="true"></canvas>
-<header><h1>M Battle</h1><small>原型 v0.9</small><div class="snd"><button id="bSfx">音效 開</button><button id="bMus">音樂 開</button><button id="bCode" hidden>引繼碼</button></div></header>
+<header><h1 aria-label="M Battle"><span class="tm">M</span> <span class="tb">Battle</span><i class="tleaf" aria-hidden="true"></i></h1><small>原型 v0.9</small><div class="snd"><button id="bSfx">音效 開</button><button id="bMus">音樂 開</button><button id="bCode" hidden>引繼碼</button></div></header>
 <main>
   <div class="hud">
     <label class="tag me"><i id="sKOme">0</i><input id="nick" class="nick" maxlength="12" placeholder="玩家" aria-label="暱稱（點一下修改）"><b class="mytag" id="myTag">#0000</b><span id="myStar"></span><svg class="pen" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" fill="none" stroke="#16181d" stroke-width="2.4" stroke-linejoin="round"/></svg></label>
