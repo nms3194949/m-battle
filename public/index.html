@@ -76,9 +76,10 @@ main{max-width:980px;margin:0 auto;padding:0 max(2vw,8px) 40px}
 @keyframes zReady{50%{filter:brightness(1.5)}}
 .zbar[hidden]{display:none}
 .well.zburst{box-shadow:inset 0 0 0 2px #b79bff,0 0 22px rgba(140,100,255,.9);background:#1a1030}
+.well.zburst{animation:zGlow 1.2s ease-in-out infinite}.well.zburst.zend{animation-duration:.35s}
+@keyframes zGlow{50%{box-shadow:inset 0 0 0 3px #d4c2ff,0 0 34px rgba(150,110,255,1)}}
+.zbar.on{box-shadow:inset 0 0 0 2px #2a1060,0 0 12px rgba(160,120,255,1)}.zbar.on i{transition:none}
 .well.zburst #cv{filter:hue-rotate(-20deg) saturate(.85) brightness(1.05)}
-.ztimer{position:absolute;left:50%;top:14%;transform:translateX(-50%);z-index:7;pointer-events:none;text-align:center;font:400 clamp(22px,6vw,36px)/1 "Lilita One",Rubik,sans-serif;color:#e6dcff;-webkit-text-stroke:5px #2a1060;paint-order:stroke fill}
-.ztimer small{display:block;white-space:nowrap;font:900 clamp(9px,2.3vw,13px)/1.4 Rubik,sans-serif;-webkit-text-stroke:3px #2a1060;color:#cbb8ff}
 .clabel.zl{color:#b98cff}
 .foe.zfoe .fw{box-shadow:inset 0 0 0 2px #b79bff,0 0 14px rgba(140,100,255,.9)}
 .meter{width:6px;background:#2a2d34;border-radius:4px;position:relative;overflow:hidden}
@@ -606,10 +607,10 @@ const ZGAIN=7,ZMIN=50,ZDUR=8000;let ZON=false;   // ZON：選單「爆發」開�
 function zoneOn(){return !!(g&&g.zone)}
 function zoneUI(){const z=g.zm||0;$('zfill').style.width=z+'%';const rd=z>=ZMIN&&!g.zone&&g.running;$('zbar').classList.toggle('ready',rd);$('zt').textContent=rd?(matchMedia('(pointer:coarse)').matches?'點我爆發':'按 F 爆發'):'爆發'}
 function zoneStart(){if(!ZON||!g.running||g.out||g.zone||(g.zm||0)<ZMIN||g.respawn>0)return;g.zone={t:0,dur:ZDUR*g.zm/100,n:0};g.zm=0;zoneUI();
-  document.querySelector('.well').classList.add('zburst');let t=document.getElementById('ztimer');if(!t){t=document.createElement('div');t.id='ztimer';t.className='ztimer';document.querySelector('.well').appendChild(t)}t.hidden=false;
+  document.querySelector('.well').classList.add('zburst');$('zbar').classList.add('on');
   SND.zoneIn();if(g.mode==='online')pres({z:1})}
 function zoneRows(){return g.board.filter(r=>r.every(v=>v===10)).length}
-function zoneEnd(cancel){const z=g.zone;if(!z)return;g.zone=null;document.querySelector('.well').classList.remove('zburst');const t=document.getElementById('ztimer');if(t)t.hidden=true;
+function zoneEnd(cancel){const z=g.zone;if(!z)return;g.zone=null;document.querySelector('.well').classList.remove('zburst','zend');$('zbar').classList.remove('on');zoneUI();
   const n=zoneRows();g.board=g.board.filter(r=>!r.every(v=>v===10));while(g.board.length<ROWS)g.board.unshift(Array(COLS).fill(0));if(g.cur){while(g.cur&&hit(g.cur.t,g.cur.r,g.cur.x,g.cur.y)&&g.cur.y<ROWS)g.cur.y++}
   if(g.mode==='online')pres({z:0});if(cancel||!n)return;
   let a=n+(n>=8?2:0)+(n>=12?3:0)+(n>=16?4:0);g.score+=n*250*(1+Math.floor(g.lines/10));   // 爆發攻擊：行數＋加碼
@@ -617,7 +618,8 @@ function zoneEnd(cancel){const z=g.zone;if(!z)return;g.zone=null;document.queryS
   if(a>0){g.sent+=a;try{sendAtk(a)}catch(e){console.error(e)}}
   showLabel($('clabel'),n+' LINES','zl',false);pop('ZONE\n'+n+' LINES');shake=Math.max(shake,12);SND.zoneOut(n);
   for(let r=ROWS-n;r<ROWS;r++)for(let c=0;c<COLS;c++)for(let k=0;k<2;k++)P.push({x:c+.5,y:r+.5,vx:(Math.random()-.5)*.04,vy:-.01-Math.random()*.03,life:0,max:600+Math.random()*500,col:['#c9b6ff','#7c4dff','#fff'][k%3]})}
-function zoneStep(dt){if(!g.zone)return;g.zone.t+=dt;const left=Math.max(0,g.zone.dur-g.zone.t),t=document.getElementById('ztimer');if(t)t.innerHTML=(left/1000).toFixed(1)+'<small>爆發中・已疊 '+zoneRows()+' 行</small>';if(left<=0)zoneEnd()}
+function zoneStep(dt){if(!g.zone)return;g.zone.t+=dt;const left=Math.max(0,g.zone.dur-g.zone.t);   // 倒數顯示在左下氣條（逐漸減少），盤面只用紫光提示
+  $('zfill').style.width=(left/g.zone.dur*100)+'%';$('zt').textContent=(left/1000).toFixed(1)+' 秒・疊 '+zoneRows()+' 行';document.querySelector('.well').classList.toggle('zend',left<2000);if(left<=0)zoneEnd()}
 function next(){if(!g.clearing){const f=fullOwn();if(f.length){repErr(new Error('fullrows '+f.length+' resp='+(g.respawn|0)+' ko='+g.koT+' ev='+(g.ev&&g.ev.k)),'invariant');g.board=g.board.filter((_,i)=>!f.includes(i));while(g.board.length<ROWS)g.board.unshift(Array(COLS).fill(0))}}   // 保險：有沒消掉的整排就直接消掉並回報
   fill();spawn(g.queue.shift());g.holdUsed=false}
 const grounded=()=>{const p=g.cur;return hit(p.t,p.r,p.x,p.y+1)};
