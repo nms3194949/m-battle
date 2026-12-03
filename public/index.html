@@ -906,7 +906,7 @@ function startGame(mode,opt){
   g.timed=!!opt.timed;g.dig=!!opt.dig;evClear();g.evs=opt.ev&&g.timed?mkEvents(opt.seed||rnd(1e9),g.timeLeft):null;fill();if(g.dig)fillDig();let n=3;
   overlay(String(n),mode==='online'?'對戰開始・2 分鐘比 KO 數':(AIS.length>1?`${AIS.length+1} 人混戰・2 分鐘比 KO 數`:g.timed?'限時 2 分鐘':'練習開始'));const cdTok=++CDTOK;setTimeout(()=>{try{aiTalkStart()}catch(e){repErr(e,'talk')}},120);
   const cdSub=$('ovP').textContent;if(ac()&&performance.now()-ACT<1000)overlay('READY',cdSub);   // 第一場：音訊裝置暖機時先顯示 READY
-  audioReady(()=>{if(cdTok!==CDTOK)return;overlay('3',cdSub);try{bossFx()}catch(e){repErr(e,'boss')}if(AC){if(MG){const t=AC.currentTime;MG.gain.cancelScheduledValues(t);MG.gain.setValueAtTime(0,t);MG.gain.setValueAtTime(musOn?.5:0,t+2)}SND.count(false,.03);SND.count(false,.73);SND.count(false,1.43);SND.whistle(2.13)}   // 3、2、1 嗶＋開始哨聲，排在音訊時間軸上
+  audioReady(()=>{if(cdTok!==CDTOK)return;overlay('3',cdSub);try{bossFx()}catch(e){repErr(e,'boss')}if(AC){if(MG){MG.gain.cancelScheduledValues(0);MG.gain.value=0;setTimeout(()=>{if(MG){MG.gain.cancelScheduledValues(0);MG.gain.value=musOn?.5:0}},1900)}/* 倒數時先靜音選單音樂殘音，1.9 秒後用計時器恢復（排程式恢復會失效，導致開打後沒音樂） */SND.count(false,.03);SND.count(false,.73);SND.count(false,1.43);SND.whistle(2.13)}   // 3、2、1 嗶＋開始哨聲，排在音訊時間軸上
   cdTimer=setInterval(()=>{n--;if(n>0){overlay(String(n),'')}else{clearInterval(cdTimer);overlay(null);g.running=true;next();if(musOn)musStart();if(mode==='online')pres({st:'play',b:enc(),dl:[],out:false,pl:0,s:0,l:0,h:0})}},700);});
 }
 const soloOpt=()=>({timed:$('timed').checked,dig:$('dig').checked,bomb:$('bomb').checked,ev:$('ev').checked,zon:$('zon').checked,foe:$('foe').value,ainum:+$('ainum').value,star:Math.min(BEST,+$('lvl').value||0)});
