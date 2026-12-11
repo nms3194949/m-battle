@@ -55,7 +55,7 @@ main{max-width:980px;margin:0 auto;padding:0 max(2vw,8px) 40px}
 .slot{background:#1b1d22;border:2px solid #0e0f12;border-radius:10px;box-shadow:inset 0 2px 6px rgba(0,0,0,.6)}
 .slot canvas{display:block;width:100%}
 #holdCv{aspect-ratio:1/1}#nextCv{aspect-ratio:4/11}
-.pod.r>.slot{flex:0 1 auto;min-height:0;display:flex;justify-content:center;align-items:flex-start;overflow:hidden}.pod.r #nextCv{max-height:100%;max-width:100%;width:auto;height:auto}.pod.r .cbx{flex:none}   /* 「下一個」高度不夠時縮小，讓下面的 COMBO 徽章和消行文字完整顯示 */
+.pod.r{container-type:size}.pod.r>.slot{flex:none;display:flex;justify-content:center;overflow:hidden}.pod.r #nextCv{max-width:100%;width:auto;height:auto;max-height:calc(100cqh - 2.6em - clamp(22px,5.4vw,42px)*1.9 - clamp(9px,2.5vw,20px)*3.4 - 26px)}.pod.r .cbx{flex:none}   /* 「下一個」高度不夠時縮小，讓下面的 COMBO 徽章和消行文字完整顯示 */
 .stats{display:grid;gap:4px;margin-top:4px;flex:1 1 0;min-height:0;grid-auto-rows:minmax(0,1fr);overflow:hidden;container-type:size}
 .unit>.pod{contain:size;overflow:hidden}
 .stats div{min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:center}
