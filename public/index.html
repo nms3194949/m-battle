@@ -542,29 +542,31 @@ function audioReady(cb){const a=ac();let done=false;const go=()=>{if(!done){done
 let NB=null,CDTOK=0;function noise(dur,vol,freq,delay,dest,hp){if(!AC)return;if(!NB){NB=AC.createBuffer(1,AC.sampleRate*.5,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
   const t=AC.currentTime+(delay||0),src=AC.createBufferSource(),f=AC.createBiquadFilter(),gn=AC.createGain();src.buffer=NB;f.type=hp?'highpass':'lowpass';f.frequency.value=freq;gn.gain.setValueAtTime(vol,t);gn.gain.exponentialRampToValueAtTime(.0001,t+dur);src.connect(f).connect(gn).connect(dest||SG);src.onended=()=>{src.disconnect();f.disconnect();gn.disconnect()};src.start(t);src.stop(t+dur+.02)}
 const mf=m=>440*Math.pow(2,(m-69)/12);
-/* 連擊音效：衝擊低音＋上衝音＋厚實和弦（雙鋸齒波微走音、濾波器隨連擊變亮）＋回音，連擊越高越大聲越華麗 */
+/* 連擊音效（玩家試聽選的 C 版）：同調的 A 小調五聲音階往上滾，連擊越高前面的短音越多，停在最高音 */
 let CBUS=null;function cbus(){if(CBUS)return CBUS;const b=AC.createGain(),dl=AC.createDelay(1),fb=AC.createGain(),lp=AC.createBiquadFilter(),wet=AC.createGain();
   dl.delayTime.value=.12;fb.gain.value=.25;lp.type='lowpass';lp.frequency.value=2800;wet.gain.value=.3;b.connect(SG);b.connect(dl);dl.connect(lp).connect(fb).connect(dl);lp.connect(wet).connect(SG);return CBUS=b}
-function saw2(f,t,dur,vol,cut0,cut1,dest){[-12,12].forEach(dt=>{const o=AC.createOscillator(),fl=AC.createBiquadFilter(),gn=AC.createGain();o.type='sawtooth';o.frequency.value=f;o.detune.value=dt;fl.type='lowpass';fl.Q.value=6;fl.frequency.setValueAtTime(cut0,t);fl.frequency.exponentialRampToValueAtTime(cut1,t+.08);fl.frequency.exponentialRampToValueAtTime(Math.max(400,cut1*.3),t+dur);
-  gn.gain.setValueAtTime(0,t);gn.gain.linearRampToValueAtTime(vol,t+.006);gn.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(fl).connect(gn).connect(dest);o.onended=()=>{o.disconnect();fl.disconnect();gn.disconnect()};o.start(t);o.stop(t+dur+.02)})}
-function comboSnd(n){if(!AC)return;const k=Math.min(n,9),sc=[0,2,4,5,7,9,11,12,14,16,17,19,21,23,24],m=62+sc[k],f=mf(m),t=AC.currentTime+.04,B=cbus(),pw=Math.min(1,.6+k*.03);
-  // 簡化版：上衝音＋乾淨的主音（根音＋八度），連擊越高越亮、越長
-  {const o=AC.createOscillator(),gn=AC.createGain();o.type='square';o.frequency.setValueAtTime(f/2,t);o.frequency.exponentialRampToValueAtTime(f,t+.09);gn.gain.setValueAtTime(.06*pw,t);gn.gain.exponentialRampToValueAtTime(.0001,t+.1);o.connect(gn).connect(B);o.start(t);o.stop(t+.12)}
-  const dur=.3+k*.02,cut=Math.min(7000,1600+k*400);
-  [[0,'sawtooth',.07],[12,'square',.035]].forEach(([x,ty,v])=>{const o=AC.createOscillator(),fl=AC.createBiquadFilter(),gn=AC.createGain(),st=t+.03;o.type=ty;o.frequency.value=mf(m+x);fl.type='lowpass';fl.Q.value=3;fl.frequency.setValueAtTime(600,st);fl.frequency.exponentialRampToValueAtTime(cut,st+.06);fl.frequency.exponentialRampToValueAtTime(900,st+dur);
-    gn.gain.setValueAtTime(0,st);gn.gain.linearRampToValueAtTime(v*pw,st+.006);gn.gain.exponentialRampToValueAtTime(.0001,st+dur);o.connect(fl).connect(gn).connect(B);o.onended=()=>{o.disconnect();fl.disconnect();gn.disconnect()};o.start(st);o.stop(st+dur+.02)});
-  tone(mf(m-12),dur,'triangle',.14*pw,0,.07,B);
-  if(k>=8)tone(mf(m+19),.18,"triangle",.05,0,.14,B)}   // 高連擊多一個高音點綴
+const PEN=[69,72,74,76,79,81,84,86,88];
+function bell(m,d,vol,dur,bright){const t=AC.currentTime+d,f=mf(m),o=AC.createOscillator(),mo=AC.createOscillator(),mg=AC.createGain(),gn=AC.createGain();o.frequency.value=f;mo.frequency.value=f*3;mg.gain.setValueAtTime(f*bright,t);mg.gain.exponentialRampToValueAtTime(f*.02,t+dur*.6);
+  gn.gain.setValueAtTime(0,t);gn.gain.linearRampToValueAtTime(vol,t+.004);gn.gain.exponentialRampToValueAtTime(.0001,t+dur);mo.connect(mg).connect(o.frequency);o.connect(gn).connect(cbus());o.onended=()=>{o.disconnect();mo.disconnect();mg.disconnect();gn.disconnect()};o.start(t);mo.start(t);o.stop(t+dur+.02);mo.stop(t+dur+.02)}
+function sparkle(m,d){[0,3,7,12].forEach((k,i)=>bell(m+12+k,d+i*.055,.05,.4,.6))}   // 獎勵尾音
+function comboSnd(n){if(!AC)return;const k=Math.max(1,Math.min(9,n|0)),c=Math.min(k,5),m0=PEN[k-1];
+  for(let i=0;i<c;i++){const m=PEN[k-c+i],last=i===c-1,d=.02+i*.042;tone(mf(m),last?.3+k*.02:.07,'square',last?.17:.11,0,d,cbus());bell(m+12,d,last?.22:.08,last?.45:.1,.8)}
+  if(k===5||k===9)sparkle(m0,.14+c*.042);if(k===9)sparkle(m0+5,.36+c*.042);duckMus()}
+/* 連擊瞬間背景音樂變小聲再恢復；最後用計時器把音量設回，避免排程沒生效而一直小聲 */
+let duckT=0;function duckMus(){if(!MG||!musOn)return;const p=MG.gain,t=AC.currentTime;p.cancelScheduledValues(t);p.setTargetAtTime(.17,t,.012);p.setTargetAtTime(.5,t+.28,.12);clearTimeout(duckT);duckT=setTimeout(()=>{p.cancelScheduledValues(0);p.value=musOn?.5:0},1000)}
+let QG=null;function quietBus(){if(!QG){QG=AC.createGain();QG.gain.value=.5;QG.connect(SG)}return QG}
 const SND={
   move:()=>tone(700,.03,'square',.04),
   rot:()=>tone(820,.05,'square',.06,1250),
   hold:()=>{tone(520,.06,'triangle',.14);tone(780,.07,'triangle',.14,0,.05)},
   lock:()=>{noise(.05,.12,1600);tone(200,.06,'sine',.18,100)},
   hard:()=>{noise(.1,.3,900);tone(150,.14,'sine',.38,45)},
-  clear:(n,combo,big)=>{const b=72;const iv=[0,4,7,12,16,19,24];for(let i=0;i<=Math.min(n,6);i++){tone(mf(b+iv[i]),.16,'square',.07,0,i*.055);tone(mf(b+iv[i]-12),.18,'triangle',.12,0,i*.055)}noise(.25,.08,3000,0,null,true);
+  clear:(n,combo,big)=>{if(combo>=1){noise(.16,.045,4200,.02,null,true);if(big)sparkle(76,.4);return}   /* 連擊時只留輕氣音，讓出位置給連擊聲 */
+    const b=72;const iv=[0,4,7,12,16,19,24];for(let i=0;i<=Math.min(n,6);i++){tone(mf(b+iv[i]),.16,'square',.07,0,i*.055);tone(mf(b+iv[i]-12),.18,'triangle',.12,0,i*.055)}noise(.25,.08,3000,0,null,true);
     if(big)[0,3,7,10,12].forEach((k,i)=>tone(mf(b+12+[0,4,7,11,14][i]),.12,'triangle',.08,0,.25+i*.05))},
   combo:n=>comboSnd(n),
-  atk:()=>{tone(1055,.035,'square',.06);noise(.22,.09,1200,0,null,true);tone(200,.26,'sine',.42,95,.06);tone(667,.32,'triangle',.11,0,.06);tone(753,.3,'triangle',.09,0,.06);tone(1334,.16,'sine',.04,0,.07)},
+  atk:()=>{if(AC&&g.combo>=1){const q=quietBus();tone(200,.22,'sine',.42,95,.2,q);tone(667,.26,'triangle',.11,0,.2,q);tone(1334,.14,'sine',.04,0,.21,q);return}   /* 連擊時晚 0.2 秒、音量減半 */
+    tone(1055,.035,'square',.06);noise(.22,.09,1200,0,null,true);tone(200,.26,'sine',.42,95,.06);tone(667,.32,'triangle',.11,0,.06);tone(753,.3,'triangle',.09,0,.06);tone(1334,.16,'sine',.04,0,.07)},
   garb:()=>{noise(.3,.25,380);tone(120,.28,'square',.1,55)},
   boom:k=>{noise(.55,.42,900);tone(90,.5,'sawtooth',.2,32);tone(60,.6,'sine',.3,28);if(k>1)setTimeout(()=>{noise(.4,.3,1400);tone(140,.3,'square',.12,50)},110)},
   ko:()=>[76,72,67,64,55].forEach((m,i)=>tone(mf(m),.14,'square',.1,0,i*.09)),
