@@ -20,7 +20,8 @@ export default {
     const ip = request.headers.get("cf-connecting-ip") || "0.0.0.0";
 
     if (url.pathname.startsWith("/ws/")) {
-      const name = decodeURIComponent(url.pathname.slice(4));
+      let name = "";
+      try { name = decodeURIComponent(url.pathname.slice(4)); } catch (_) {}
       if (!ROOM_RE.test(name)) return new Response("bad room", { status: 400 });
       if (request.headers.get("Upgrade") !== "websocket") return new Response("expected websocket", { status: 426 });
       // 額度閘門：關閉線上或超過今日上限就拒絕
@@ -43,38 +44,68 @@ export default {
 };
 
 /* ======================= 對戰房間 ======================= */
+const HOLD_MS = 15000;        // 斷線後保留座位多久，等玩家重連
+const MAX_MISSED = 60;        // 斷線期間最多幫他留幾則訊息（攻擊等）
+
 export class Room extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
+    this.held = {};           // 斷線保留中：{ id: { presence, until } }
+    this.missed = new Map();  // 斷線期間錯過的訊息（只放記憶體）
+    this.ctx.blockConcurrencyWhile(async () => {
+      this.held = (await this.ctx.storage.get("held")) || {};
+      this.sec = (await this.ctx.storage.get("sec")) || "";
+    });
   }
 
+  // 重連憑證：只有原本的玩家知道，別人拿到玩家代號也不能冒用
+  async keyOf(id) {
+    if (!this.sec) { this.sec = crypto.randomUUID() + crypto.randomUUID(); await this.ctx.storage.put("sec", this.sec); }
+    const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(this.sec), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const b = new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(id)));
+    return [...b].slice(0, 16).map((x) => x.toString(16).padStart(2, "0")).join("");
+  }
+
+  live() { return this.ctx.getWebSockets().filter((w) => w.readyState === 1 && (w.deserializeAttachment() || {}).id); }
+
   async fetch(request) {
-    const name = request.headers.get("x-room") || "";
-    const cap = name.startsWith("mm-") ? MAX_LOBBY : MAX_PLAYERS;
+    const name = request.headers.get("x-room") || "", lobby = name.startsWith("mm-");
+    const cap = lobby ? MAX_LOBBY : MAX_PLAYERS;
+    const q = new URL(request.url).searchParams, wantId = q.get("id") || "", wantKey = q.get("key") || "";
+    const resume = !lobby && !!this.sec && /^[0-9a-f]{16}$/.test(wantId) && wantKey === (await this.keyOf(wantId));
+    const id = resume ? wantId : crypto.randomUUID().replace(/-/g, "").slice(0, 16);
+    const key = lobby ? "" : await this.keyOf(id);
+    // ---- 以下沒有 await，避免兩條連線同時搶同一個座位
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
-    const open = this.ctx.getWebSockets().filter((w) => w.readyState === 1).length;
+    const old = this.live().filter((w) => w.deserializeAttachment().id === id);
+    const others = this.live().length - old.length + Object.keys(this.held).filter((h) => h !== id).length;
     this.ctx.acceptWebSocket(server);
-    if (open >= cap) {
+    if (others >= cap) {
       server.send(JSON.stringify({ t: "full" }));
       server.close(4001, "room full");
       return new Response(null, { status: 101, webSocket: client });
     }
-    const id = crypto.randomUUID().replace(/-/g, "").slice(0, 16);
-    server.serializeAttachment({ id, presence: {} });
-    server.send(JSON.stringify({ t: "hello", peer: id, peers: this.list(server) }));
-    this.broadcast({ t: "join", peer: id, presence: {} }, server);
+    const h = this.held[id], kept = !!(h || old.length);
+    const presence = h ? h.presence : old.length ? old[0].deserializeAttachment().presence || {} : {};
+    for (const w of old) { w.serializeAttachment({}); try { w.close(4002, "replaced"); } catch (_) {} }   // 換網路時舊連線可能還沒斷，直接取代
+    server.serializeAttachment({ id, presence, lobby });
+    server.send(JSON.stringify({ t: "hello", peer: id, key, kept, peers: this.list(id) }));
+    for (const s of this.missed.get(id) || []) server.send(s);
+    this.missed.delete(id);
+    if (h) { delete this.held[id]; await this.ctx.storage.put("held", this.held); }
+    this.broadcast({ t: "join", peer: id, presence }, server);
     return new Response(null, { status: 101, webSocket: client });
   }
 
-  list(except) {
+  list(exceptId) {
     const out = [];
-    for (const w of this.ctx.getWebSockets()) {
-      if (w === except) continue;
+    for (const w of this.live()) {
       const a = w.deserializeAttachment();
-      if (a && a.id) out.push({ peer: a.id, presence: a.presence || {} });
+      if (a.id !== exceptId) out.push({ peer: a.id, presence: a.presence || {} });
     }
+    for (const [id, h] of Object.entries(this.held)) if (id !== exceptId) out.push({ peer: id, presence: h.presence, away: true });
     return out;
   }
 
@@ -84,6 +115,10 @@ export class Room extends DurableObject {
       if (w === except) continue;
       try { w.send(s); } catch (_) {}
     }
+    if (obj.t === "msg" && obj.topic !== "ai") for (const id of Object.keys(this.held)) {
+      const L = this.missed.get(id) || [];
+      if (L.length < MAX_MISSED) { L.push(s); this.missed.set(id, L); }
+    }
   }
 
   async webSocketMessage(ws, msg) {
@@ -91,7 +126,7 @@ export class Room extends DurableObject {
     let m;
     try { m = JSON.parse(msg); } catch (_) { return; }
     const a = ws.deserializeAttachment();
-    if (!a || !m || typeof m !== "object") return;
+    if (!a || !a.id || !m || typeof m !== "object") return;
     if (m.t === "pres" && m.p && typeof m.p === "object" && !Array.isArray(m.p)) {
       const next = { ...a.presence };
       for (const [k, v] of Object.entries(m.p)) {
@@ -107,15 +142,39 @@ export class Room extends DurableObject {
     }
   }
 
-  async webSocketClose(ws, code) {
+  // 正常離開（1000）立刻通知；其他都當成斷線，座位保留 15 秒
+  async drop(ws, code) {
     const a = ws.deserializeAttachment();
-    try { ws.close(code === 1005 ? 1000 : code, "bye"); } catch (_) {}
-    if (a && a.id) this.broadcast({ t: "leave", peer: a.id }, ws);
+    if (!a || !a.id) return;
+    try { ws.serializeAttachment({}); } catch (_) {}
+    if (code === 1000 || a.lobby) { this.broadcast({ t: "leave", peer: a.id }, ws); await this.tidy(); return; }
+    this.held[a.id] = { presence: a.presence || {}, until: Date.now() + HOLD_MS };
+    this.broadcast({ t: "away", peer: a.id }, ws);
+    await this.ctx.storage.put("held", this.held);
+    await this.ctx.storage.setAlarm(Math.min(...Object.values(this.held).map((h) => h.until)));
   }
 
-  async webSocketError(ws) {
-    const a = ws.deserializeAttachment();
-    if (a && a.id) this.broadcast({ t: "leave", peer: a.id }, ws);
+  async webSocketClose(ws, code) {
+    await this.drop(ws, code);
+    try { ws.close(code === 1005 || code === 1006 ? 1000 : code, "bye"); } catch (_) {}
+  }
+
+  async webSocketError(ws) { await this.drop(ws, 1006); }
+
+  async alarm() {
+    const now = Date.now(), gone = Object.keys(this.held).filter((id) => this.held[id].until <= now);
+    for (const id of gone) { delete this.held[id]; this.missed.delete(id); this.broadcast({ t: "leave", peer: id }); }
+    if (gone.length) await this.ctx.storage.put("held", this.held);
+    const left = Object.values(this.held).map((h) => h.until);
+    if (left.length) await this.ctx.storage.setAlarm(Math.min(...left)); else await this.tidy();
+  }
+
+  // 房間空了就清掉儲存內容
+  async tidy() {
+    if (this.live().length || Object.keys(this.held).length) return;
+    this.sec = "";
+    this.missed.clear();
+    await this.ctx.storage.deleteAll();
   }
 }
 

@@ -16,6 +16,7 @@ wrangler.jsonc      Cloudflare 設定（含自訂網域 game.momowinwin.com）
 - 玩家輸入同一個房號 → 前端連 `wss://game.momowinwin.com/ws/bb-<房號>`
 - 每個房號對應一個 `Room` Durable Object（SQLite 版，免費方案可用），每房上限 6 人
 - 訊息：`pres`（玩家狀態：盤面、KO、消行、高度…）、`emit`（攻擊 atk、開局 go）
+- 斷線重連：伺服器給每位玩家 id＋key，斷線後保留座位 15 秒（`away`），期間的攻擊會補送；超過才算離開（`leave`）
 - 邀請連結：`https://game.momowinwin.com/?r=<房號>`
 
 ## 本機測試
