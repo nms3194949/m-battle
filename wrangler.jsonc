@@ -11,7 +11,6 @@
     "bindings": [{ "name": "ROOMS", "class_name": "Room" }, { "name": "ARCHIVE", "class_name": "Archive" }]
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }, { "tag": "v2", "new_sqlite_classes": ["Archive"] }],
-  // game. 等遊戲庫上線後移除
-  "routes": [{ "pattern": "battle.momowinwin.com", "custom_domain": true }, { "pattern": "game.momowinwin.com", "custom_domain": true }],
+  "routes": [{ "pattern": "battle.momowinwin.com", "custom_domain": true }],
   "observability": { "enabled": true }
 }
