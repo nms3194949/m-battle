@@ -13,8 +13,8 @@
 <meta property="og:site_name" content="M Battle">
 <meta property="og:title" content="M Battle｜來一場 2 分鐘的方塊對戰">
 <meta property="og:description" content="免下載、免註冊，手機電腦都能玩。跟朋友連線，或挑戰 27 個 AI 角色。">
-<meta property="og:url" content="https://game.momowinwin.com/">
-<meta property="og:image" content="https://game.momowinwin.com/og.jpg">
+<meta property="og:url" content="https://battle.momowinwin.com/">
+<meta property="og:image" content="https://battle.momowinwin.com/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:locale" content="zh_TW">
@@ -392,6 +392,13 @@ body[data-ctl=buttons] .gz{display:none}body:not([data-ctl=buttons]) .pad,body:n
   .arena>.unit:not(.opp){align-self:flex-start}.foes.one canvas{width:calc(var(--cvw)*.86)}.foes.two canvas{width:calc(var(--cvw)*.74)}.foes.three canvas{width:calc(var(--cvw)*.6)}.foes.many:not(.three) canvas{width:calc(var(--cvw)*.37)}
   .foes.two,.foes.three{gap:14px}.oppname,.fname{max-width:none}}
 </style>
+<script>
+/* 從舊網址 game.momowinwin.com 帶紀錄過來（#mv=），只收 bb- 開頭的設定 */
+(()=>{const m=/^#mv=(.+)$/.exec(location.hash);if(!m)return;history.replaceState(null,'',location.pathname+location.search);
+try{const o=JSON.parse(decodeURIComponent(m[1]));if(!/^[0-9a-z]{12}$/.test(o['bb-uid']||''))return;const now=localStorage.getItem('bb-uid');if(now===o['bb-uid'])return;
+if(now&&!confirm('要用舊網址的玩家紀錄，取代這裡現有的紀錄嗎？'))return;
+for(const k of Object.keys(localStorage))if(k.startsWith('bb-'))localStorage.removeItem(k);for(const k in o)if(/^bb-[\w-]{1,30}$/.test(k)&&typeof o[k]==='string'&&o[k].length<200000)localStorage.setItem(k,o[k])}catch(_){}})();
+</script>
 </head>
 <body>
 <canvas id="sky" aria-hidden="true"></canvas>
@@ -1368,7 +1375,7 @@ $('pfGo').onclick=async()=>{const code=$('pfInput').value.toLowerCase().replace(
     m.style.color='#1f7a2a';m.textContent=`已還原 ${d.name||'玩家'}#${d.tag}，重新載入中…`;setTimeout(()=>location.reload(),900)}catch(_){m.style.color='#a0262f';m.textContent='連線失敗，請稍後再試'}};
 const fullName=()=>nick()+'#'+TAG;
 const pres=p=>{if(M)M.presence(p).catch(()=>{})};
-/* 自架伺服器（game.momowinwin.com）用的 WebSocket 房間；介面跟 Claude 房間相同。
+/* 自架伺服器（battle.momowinwin.com）用的 WebSocket 房間；介面跟 Claude 房間相同。
    斷線時用伺服器給的 id＋key 自動重連，15 秒內接回原座位 */
 const RECON=15000;
 function wsRooms(){
